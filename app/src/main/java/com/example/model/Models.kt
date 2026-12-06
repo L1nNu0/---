@@ -23,13 +23,14 @@ import com.example.ui.theme.MoodMellowColor
 import com.example.ui.theme.MoodSereneColor
 import com.example.ui.theme.MoodThoughtfulColor
 import com.example.ui.theme.MoodWarmColor
+import java.util.Locale
 
 enum class MainTab(val title: String, val navLabel: String, val topBarTitle: String) {
     CALENDAR("日历打卡", "日历", "年轮 · 日历打卡"),
     BOOKSHELF("书架与报刊架", "书架", "年轮 · 书架与报刊架"),
     MEDALS("勋章墙", "勋章", "年轮 · 勋章墙"),
     REPORTS("阅读报告", "报告", "年轮 · 阅读报告"),
-    SETTINGS("外观与目标", "外观", "年轮 · 外观与目标")
+    SETTINGS("设置与提醒", "设置", "年轮 · 设置与提醒")
 }
 
 enum class ReadingMood(
@@ -72,72 +73,6 @@ enum class MedalTier(
     }
 }
 
-enum class AndroidEra(
-    val id: String,
-    val title: String,
-    val shortName: String,
-    val description: String,
-    val tag: String,
-    val previewBarBg: Color,
-    val previewBarFg: Color,
-    val previewAccent: Color
-) {
-    M3(
-        "m3",
-        "Material You (Android 12–16)",
-        "Material You",
-        "温润年轮自然色系、大圆角卡片、胶囊导航指示器与柔和色调层级。",
-        "现代原生",
-        Color(0xFFE2ECD9),
-        Color(0xFF181D17),
-        Color(0xFF34693F)
-    ),
-    M2(
-        "m2",
-        "Material Design 2 (Android 9–11)",
-        "Material 2",
-        "清爽留白、细腻描边卡片、经典谷歌蓝与圆形悬浮操作按钮。",
-        "明快通透",
-        Color(0xFFFFFFFF),
-        Color(0xFF202124),
-        Color(0xFF1A73E8)
-    ),
-    M1(
-        "m1",
-        "Material Design 1 (Android 5–8)",
-        "Material 1",
-        "标志性高饱和顶栏、锐利纸片阴影、亮橙圆形 FAB 的经典质感。",
-        "纸片物理",
-        Color(0xFF2E7D32),
-        Color(0xFFFFFFFF),
-        Color(0xFFFF8F00)
-    ),
-    HOLO(
-        "holo",
-        "Android Holo (Android 4.0–4.4)",
-        "Android Holo",
-        "经典 Holo 科技蓝高亮线、利落直角与清晰分割线，极具极客情怀。",
-        "极客经典",
-        Color(0xFF11161A),
-        Color(0xFF33B5E5),
-        Color(0xFF33B5E5)
-    ),
-    CLASSIC(
-        "classic",
-        "Android Classic (Android 2.3)",
-        "Android Classic",
-        "姜饼时代复古金属顶栏、安卓机器人绿与立体微斜切按钮。",
-        "复古情怀",
-        Color(0xFF383838),
-        Color(0xFFA4C639),
-        Color(0xFFFF9800)
-    );
-
-    companion object {
-        fun fromId(id: String): AndroidEra = entries.find { it.id == id } ?: M3
-    }
-}
-
 enum class ThemePreference(val id: String, val label: String) {
     SYSTEM("system", "跟随系统"),
     LIGHT("light", "浅色模式"),
@@ -161,6 +96,27 @@ enum class LayoutMode(val id: String, val label: String) {
 enum class ReportPeriod(val label: String) {
     WEEK("每周总结"),
     MONTH("每月总结")
+}
+
+enum class ReminderMode(val id: String, val label: String) {
+    DAILY("daily", "每天定时提醒"),
+    NEXT_DAY("next_day", "提前一天预约（明天）");
+
+    companion object {
+        fun fromId(id: String): ReminderMode = entries.find { it.id == id } ?: DAILY
+    }
+}
+
+data class ReadingReminder(
+    val id: String,
+    val mode: ReminderMode,
+    val hour: Int,
+    val minute: Int,
+    val label: String,
+    val targetDate: String = "", // Used for NEXT_DAY reminders (YYYY-MM-DD)
+    val enabled: Boolean = true
+) {
+    fun formattedTime(): String = String.format(Locale.US, "%02d:%02d", hour, minute)
 }
 
 data class DaySummary(
@@ -192,6 +148,13 @@ data class HeadsUpPush(
     val title: String,
     val message: String,
     val tier: MedalTier
+)
+
+data class ImportResult(
+    val success: Boolean,
+    val importedRecords: Int = 0,
+    val importedShelfItems: Int = 0,
+    val errorMessage: String? = null
 )
 
 object ShelfDefaults {

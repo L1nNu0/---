@@ -25,10 +25,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -40,12 +38,12 @@ import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.Devices
 import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.WorkspacePremium
 import androidx.compose.material.icons.outlined.AutoStories
 import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material.icons.outlined.CalendarMonth
-import androidx.compose.material.icons.outlined.Palette
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.WorkspacePremium
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Badge
@@ -54,7 +52,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -79,7 +76,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -99,8 +95,10 @@ import com.example.ui.components.HeadsUpPushBanner
 import com.example.ui.components.LiveTimerBanner
 import com.example.ui.components.MinimalSplashOverlay
 import com.example.ui.dialogs.GoalEditorDialog
+import com.example.ui.dialogs.ImportBackupDialog
 import com.example.ui.dialogs.NotificationCenterDialog
 import com.example.ui.dialogs.RecordEditorDialog
+import com.example.ui.dialogs.ReminderEditorDialog
 import com.example.ui.dialogs.ShelfDetailDialog
 import com.example.ui.dialogs.ShelfEditorDialog
 import com.example.ui.screens.BookshelfScreen
@@ -116,6 +114,7 @@ import kotlinx.coroutines.delay
 fun NianLunApp(viewModel: NianLunViewModel) {
     val context = LocalContext.current
     val preferences by viewModel.preferences.collectAsStateWithLifecycle()
+    val reminders by viewModel.reminders.collectAsStateWithLifecycle()
     val records by viewModel.records.collectAsStateWithLifecycle()
     val shelfItems by viewModel.shelfItems.collectAsStateWithLifecycle()
     val notifications by viewModel.notifications.collectAsStateWithLifecycle()
@@ -149,27 +148,65 @@ fun NianLunApp(viewModel: NianLunViewModel) {
         contract = ActivityResultContracts.RequestPermission()
     ) { granted ->
         viewModel.showMessage(
-            if (granted) "已开启系统级达标通知权限！" else "未授予系统通知，将使用应用内原生横幅提醒"
+            if (granted) "已开启系统推送通知权限！" else "未授予系统通知权限，可能无法在后台收到定时提醒"
         )
     }
 
-    fun requestSystemNotificationPermission() {
+    fun requestSystemNotificationPermission(silentIfAlreadyGranted: Boolean = false) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             val alreadyGranted = ContextCompat.checkSelfPermission(
                 context,
                 Manifest.permission.POST_NOTIFICATIONS
             ) == PackageManager.PERMISSION_GRANTED
             if (alreadyGranted) {
-                viewModel.showMessage("系统通知权限已开启")
+                if (!silentIfAlreadyGranted) viewModel.showMessage("系统通知权限已开启")
             } else {
                 notifPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
             }
         } else {
-            viewModel.showMessage("当前安卓版本已默认开启系统通知支持")
+            if (!silentIfAlreadyGranted) viewModel.showMessage("当前安卓版本已默认开启系统通知支持")
         }
     }
 
-    fun exportBackupViaShareSheet() {
+    // Zero-permission SAF JSON file export
+    val createJsonFileLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("application/json")
+    ) { uri ->
+        if (uri != null) {
+            try {
+                val json = viewModel.buildBackupJson()
+                context.contentResolver.openOutputStream(uri)?.use { out ->
+                    out.write(json.toByteArray(Charsets.UTF_8))
+                }
+                viewModel.showMessage("已成功导出年轮 JSON 备份文件")
+            } catch (_: Exception) {
+                viewModel.showMessage("保存 JSON 文件失败，请重试")
+            }
+        }
+    }
+
+    // Zero-permission SAF JSON file import
+    var pendingImportReplace by remember { mutableStateOf(false) }
+    val openJsonFileLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            try {
+                val text = context.contentResolver.openInputStream(uri)?.use { input ->
+                    input.bufferedReader(Charsets.UTF_8).readText()
+                }
+                if (text != null) {
+                    viewModel.importBackupJson(text, pendingImportReplace)
+                } else {
+                    viewModel.showMessage("无法读取所选文件内容")
+                }
+            } catch (_: Exception) {
+                viewModel.showMessage("读取备份文件失败，请确认文件为有效的 JSON")
+            }
+        }
+    }
+
+    fun shareBackupViaSheet() {
         val json = viewModel.buildBackupJson()
         val intent = Intent(Intent.ACTION_SEND).apply {
             type = "application/json"
@@ -177,8 +214,8 @@ fun NianLunApp(viewModel: NianLunViewModel) {
             putExtra(Intent.EXTRA_TEXT, json)
         }
         try {
-            context.startActivity(Intent.createChooser(intent, "导出年轮 JSON 备份"))
-            viewModel.showMessage("已生成年轮 JSON 备份")
+            context.startActivity(Intent.createChooser(intent, "分享年轮 JSON 备份"))
+            viewModel.showMessage("已生成年轮 JSON 备份文本")
         } catch (_: Exception) {
             viewModel.showMessage("备份数据已准备就绪")
         }
@@ -217,10 +254,9 @@ fun NianLunApp(viewModel: NianLunViewModel) {
                         .fillMaxSize()
                         .background(MaterialTheme.colorScheme.background)
                 ) {
-                    // Era-aware Top App Bar
                     NianLunTopBar(
                         title = uiState.activeTab.topBarTitle,
-                        subtitle = "${preferences.era.shortName} · $layoutLabel",
+                        subtitle = "Material You · $layoutLabel",
                         showBrandLogo = !isTablet,
                         isDark = eraStyle.isDark,
                         unreadNotifCount = unreadCount,
@@ -229,7 +265,6 @@ fun NianLunApp(viewModel: NianLunViewModel) {
                         onToggleDarkMode = { viewModel.toggleDarkLightQuick(eraStyle.isDark) }
                     )
 
-                    // Scrollable Content Area
                     Box(
                         modifier = Modifier
                             .weight(1f)
@@ -274,6 +309,7 @@ fun NianLunApp(viewModel: NianLunViewModel) {
                                     onDeleteRecord = { rec -> pendingDeleteRecord = rec },
                                     onStartTimer = { viewModel.startReadingTimer() },
                                     onOpenGoalDialog = { viewModel.setShowGoalDialog(true) },
+                                    onOpenReminderDialog = { viewModel.setShowReminderDialog(true) },
                                     onShiftMonth = { delta -> viewModel.shiftMonth(delta) },
                                     onJumpToday = { viewModel.jumpToToday() },
                                     onSelectDate = { d -> viewModel.selectDate(d) }
@@ -320,19 +356,28 @@ fun NianLunApp(viewModel: NianLunViewModel) {
                                     isTablet = isTablet,
                                     detectedWindowWidthDp = detectedWidthDp,
                                     preferences = preferences,
-                                    onSelectEra = { viewModel.setEra(it) },
+                                    reminders = reminders,
                                     onSelectTheme = { viewModel.setThemePreference(it) },
                                     onToggleDynamicColor = { viewModel.setUseDynamicColor(it) },
                                     onSelectLayoutMode = { viewModel.setLayoutMode(it) },
                                     onUpdateDailyGoal = { viewModel.updateDailyGoal(it) },
+                                    onOpenAddReminder = { viewModel.setShowReminderDialog(true) },
+                                    onToggleReminder = { id, enabled ->
+                                        if (enabled) requestSystemNotificationPermission(silentIfAlreadyGranted = true)
+                                        viewModel.toggleReminder(id, enabled)
+                                    },
+                                    onDeleteReminder = { viewModel.deleteReminder(it) },
                                     onRequestNotificationPermission = { requestSystemNotificationPermission() },
                                     onTestPush = { viewModel.testPushNotification() },
-                                    onExportBackup = { exportBackupViaShareSheet() },
+                                    onSaveBackupFile = {
+                                        createJsonFileLauncher.launch("年轮备份_${DateUtils.todayStr()}.json")
+                                    },
+                                    onShareBackupJson = { shareBackupViaSheet() },
+                                    onOpenImportDialog = { viewModel.setShowImportDialog(true) },
                                     onRequestResetData = { showConfirmReset = true }
                                 )
                             }
 
-                            // Extra bottom breathing room for phone FAB
                             Spacer(Modifier.height(if (isTablet) 24.dp else 80.dp))
                         }
                     }
@@ -340,7 +385,6 @@ fun NianLunApp(viewModel: NianLunViewModel) {
             }
 
             if (isTablet) {
-                // Tablet Expanded View: Side NavigationRail + Content
                 Scaffold(
                     snackbarHost = { SnackbarHost(snackbarHostState) },
                     contentWindowInsets = WindowInsets(0, 0, 0, 0),
@@ -367,7 +411,6 @@ fun NianLunApp(viewModel: NianLunViewModel) {
                     }
                 }
             } else {
-                // Phone Compact View: Bottom NavigationBar + Extended FAB
                 Scaffold(
                     snackbarHost = { SnackbarHost(snackbarHostState) },
                     contentWindowInsets = WindowInsets.safeDrawing,
@@ -390,13 +433,11 @@ fun NianLunApp(viewModel: NianLunViewModel) {
                         )
                     }
                 ) { innerPadding ->
-                    // Top bar handles its own statusBarsPadding; apply bottom padding from Scaffold
                     mainBody(Modifier.padding(bottom = innerPadding.calculateBottomPadding()))
                 }
             }
         }
 
-        // Top Floating Heads-Up Achievement Notification Banner
         HeadsUpPushBanner(
             push = uiState.headsUpPush,
             onViewMedals = {
@@ -407,7 +448,6 @@ fun NianLunApp(viewModel: NianLunViewModel) {
             modifier = Modifier.align(Alignment.TopCenter)
         )
 
-        // Minimal Clean Launch Splash Overlay
         MinimalSplashOverlay(visible = showSplash)
     }
 
@@ -420,6 +460,29 @@ fun NianLunApp(viewModel: NianLunViewModel) {
             shelfItems = shelfItems,
             onDismiss = { viewModel.dismissRecordEditor() },
             onSave = { viewModel.saveRecord(it) }
+        )
+    }
+
+    if (uiState.showReminderDialog) {
+        ReminderEditorDialog(
+            onDismiss = { viewModel.setShowReminderDialog(false) },
+            onSave = { mode, hour, minute, label ->
+                requestSystemNotificationPermission(silentIfAlreadyGranted = true)
+                viewModel.addReadingReminder(mode, hour, minute, label)
+            }
+        )
+    }
+
+    if (uiState.showImportDialog) {
+        ImportBackupDialog(
+            onDismiss = { viewModel.setShowImportDialog(false) },
+            onPickJsonFile = { replace ->
+                pendingImportReplace = replace
+                openJsonFileLauncher.launch(arrayOf("application/json", "text/plain", "*/*"))
+            },
+            onImportRawJson = { raw, replace ->
+                viewModel.importBackupJson(raw, replace)
+            }
         )
     }
 
@@ -571,96 +634,87 @@ private fun NianLunTopBar(
     Surface(
         color = eraStyle.topBarBg,
         contentColor = eraStyle.topBarFg,
-        shadowElevation = if (eraStyle.topBarAccentLine == null) 1.dp else 2.dp
+        shadowElevation = 1.dp
     ) {
-        Column(modifier = Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .statusBarsPadding()
+                .height(64.dp)
+                .padding(horizontal = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .statusBarsPadding()
-                    .height(64.dp)
-                    .padding(horizontal = 14.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier.weight(1f)
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    modifier = Modifier.weight(1f)
-                ) {
-                    if (showBrandLogo) {
-                        BookTreeRingMark(
-                            color = eraStyle.topBarFg,
-                            modifier = Modifier.size(30.dp)
-                        )
-                    }
-                    Column {
-                        Text(
-                            text = title,
-                            style = MaterialTheme.typography.titleLarge,
-                            color = eraStyle.topBarFg,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Text(
-                            text = subtitle,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = eraStyle.topBarFg.copy(alpha = 0.78f),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
+                if (showBrandLogo) {
+                    BookTreeRingMark(
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(30.dp)
+                    )
                 }
-
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(
-                        onClick = onCycleLayout,
-                        modifier = Modifier.testTag("topbar_layout_btn")
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Devices,
-                            contentDescription = "切换手机或平板视图",
-                            tint = eraStyle.topBarFg
-                        )
-                    }
-                    IconButton(
-                        onClick = onOpenNotifications,
-                        modifier = Modifier.testTag("topbar_notif_btn")
-                    ) {
-                        BadgedBox(
-                            badge = {
-                                if (unreadNotifCount > 0) {
-                                    Badge {
-                                        Text(if (unreadNotifCount > 9) "9+" else "$unreadNotifCount")
-                                    }
-                                }
-                            }
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Notifications,
-                                contentDescription = "推送消息中心",
-                                tint = eraStyle.topBarFg
-                            )
-                        }
-                    }
-                    IconButton(
-                        onClick = onToggleDarkMode,
-                        modifier = Modifier.testTag("topbar_theme_btn")
-                    ) {
-                        Icon(
-                            imageVector = if (isDark) Icons.Default.LightMode else Icons.Default.DarkMode,
-                            contentDescription = "切换深色或浅色模式",
-                            tint = eraStyle.topBarFg
-                        )
-                    }
+                Column {
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.titleLarge,
+                        color = eraStyle.topBarFg,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = subtitle,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
             }
 
-            if (eraStyle.topBarAccentLine != null) {
-                HorizontalDivider(
-                    thickness = if (eraStyle.era.id == "holo" || eraStyle.era.id == "classic") 3.dp else 1.dp,
-                    color = eraStyle.topBarAccentLine
-                )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconButton(
+                    onClick = onCycleLayout,
+                    modifier = Modifier.testTag("topbar_layout_btn")
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Devices,
+                        contentDescription = "切换手机或平板视图",
+                        tint = eraStyle.topBarFg
+                    )
+                }
+                IconButton(
+                    onClick = onOpenNotifications,
+                    modifier = Modifier.testTag("topbar_notif_btn")
+                ) {
+                    BadgedBox(
+                        badge = {
+                            if (unreadNotifCount > 0) {
+                                Badge {
+                                    Text(if (unreadNotifCount > 9) "9+" else "$unreadNotifCount")
+                                }
+                            }
+                        }
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Notifications,
+                            contentDescription = "推送消息中心",
+                            tint = eraStyle.topBarFg
+                        )
+                    }
+                }
+                IconButton(
+                    onClick = onToggleDarkMode,
+                    modifier = Modifier.testTag("topbar_theme_btn")
+                ) {
+                    Icon(
+                        imageVector = if (isDark) Icons.Default.LightMode else Icons.Default.DarkMode,
+                        contentDescription = "切换深色或浅色模式",
+                        tint = eraStyle.topBarFg
+                    )
+                }
             }
         }
     }
@@ -699,7 +753,7 @@ private fun NianLunBottomBar(
                 },
                 colors = NavigationBarItemDefaults.colors(
                     selectedIconColor = eraStyle.navIndicatorFg,
-                    selectedTextColor = if (eraStyle.era.id == "classic") Color.White else MaterialTheme.colorScheme.onSurface,
+                    selectedTextColor = MaterialTheme.colorScheme.onSurface,
                     indicatorColor = eraStyle.navIndicatorBg,
                     unselectedIconColor = eraStyle.navUnselectedFg,
                     unselectedTextColor = eraStyle.navUnselectedFg
@@ -719,7 +773,6 @@ private fun NianLunNavigationRail(
     onToggleDarkMode: () -> Unit
 ) {
     val eraStyle = LocalNianLunStyle.current
-    val railTextColor = if (eraStyle.era.id == "classic") Color.White else MaterialTheme.colorScheme.onSurface
 
     NavigationRail(
         containerColor = eraStyle.navBg,
@@ -738,7 +791,7 @@ private fun NianLunNavigationRail(
                     modifier = Modifier.clickable { onSelectTab(MainTab.CALENDAR) }
                 ) {
                     BookTreeRingMark(
-                        color = if (eraStyle.era.id == "classic") Color(0xFFA4C639) else MaterialTheme.colorScheme.primary,
+                        color = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(36.dp)
                     )
                     Spacer(Modifier.height(3.dp))
@@ -746,7 +799,7 @@ private fun NianLunNavigationRail(
                         text = "年轮",
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Bold,
-                        color = railTextColor
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                 }
 
@@ -783,7 +836,7 @@ private fun NianLunNavigationRail(
                 },
                 colors = NavigationRailItemDefaults.colors(
                     selectedIconColor = eraStyle.navIndicatorFg,
-                    selectedTextColor = railTextColor,
+                    selectedTextColor = MaterialTheme.colorScheme.onSurface,
                     indicatorColor = eraStyle.navIndicatorBg,
                     unselectedIconColor = eraStyle.navUnselectedFg,
                     unselectedTextColor = eraStyle.navUnselectedFg
@@ -803,7 +856,7 @@ private fun NianLunNavigationRail(
             Icon(
                 imageVector = if (isDark) Icons.Default.LightMode else Icons.Default.DarkMode,
                 contentDescription = "切换深色或浅色模式",
-                tint = railTextColor
+                tint = MaterialTheme.colorScheme.onSurface
             )
         }
     }
@@ -814,5 +867,5 @@ private fun tabIcons(tab: MainTab): Pair<ImageVector, ImageVector> = when (tab) 
     MainTab.BOOKSHELF -> Icons.Filled.AutoStories to Icons.Outlined.AutoStories
     MainTab.MEDALS -> Icons.Filled.WorkspacePremium to Icons.Outlined.WorkspacePremium
     MainTab.REPORTS -> Icons.Filled.BarChart to Icons.Outlined.BarChart
-    MainTab.SETTINGS -> Icons.Filled.Palette to Icons.Outlined.Palette
+    MainTab.SETTINGS -> Icons.Filled.Settings to Icons.Outlined.Settings
 }

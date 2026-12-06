@@ -2,8 +2,10 @@ package com.example.data
 
 import android.content.Context
 import androidx.core.content.edit
-import com.example.model.AndroidEra
+import com.example.model.ImportResult
 import com.example.model.LayoutMode
+import com.example.model.ReadingReminder
+import com.example.model.ReminderMode
 import com.example.model.ThemePreference
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -14,7 +16,6 @@ import org.json.JSONObject
 
 data class UserPreferences(
     val dailyGoal: Int = 30,
-    val era: AndroidEra = AndroidEra.M3,
     val themePreference: ThemePreference = ThemePreference.SYSTEM,
     val layoutMode: LayoutMode = LayoutMode.AUTO,
     val useDynamicColor: Boolean = false
@@ -32,6 +33,9 @@ class NianLunRepository(
     private val _preferences = MutableStateFlow(readPrefs())
     val preferences: StateFlow<UserPreferences> = _preferences.asStateFlow()
 
+    private val _reminders = MutableStateFlow(readReminders())
+    val reminders: StateFlow<List<ReadingReminder>> = _reminders.asStateFlow()
+
     val records: Flow<List<ReadingRecordEntity>> = recordDao.observeAll()
     val shelfItems: Flow<List<ShelfItemEntity>> = shelfDao.observeAll()
     val notifications: Flow<List<NotificationEntity>> = notificationDao.observeAll()
@@ -39,7 +43,6 @@ class NianLunRepository(
     private fun readPrefs(): UserPreferences {
         return UserPreferences(
             dailyGoal = prefs.getInt(KEY_DAILY_GOAL, 30).coerceIn(5, 360),
-            era = AndroidEra.fromId(prefs.getString(KEY_ERA, AndroidEra.M3.id) ?: AndroidEra.M3.id),
             themePreference = ThemePreference.fromId(
                 prefs.getString(KEY_THEME, ThemePreference.SYSTEM.id) ?: ThemePreference.SYSTEM.id
             ),
@@ -55,11 +58,52 @@ class NianLunRepository(
         _preferences.value = next
         prefs.edit {
             putInt(KEY_DAILY_GOAL, next.dailyGoal)
-            putString(KEY_ERA, next.era.id)
             putString(KEY_THEME, next.themePreference.id)
             putString(KEY_LAYOUT, next.layoutMode.id)
             putBoolean(KEY_DYNAMIC_COLOR, next.useDynamicColor)
         }
+    }
+
+    private fun readReminders(): List<ReadingReminder> {
+        val raw = prefs.getString(KEY_REMINDERS, null) ?: return emptyList()
+        return try {
+            val arr = JSONArray(raw)
+            (0 until arr.length()).mapNotNull { idx ->
+                val obj = arr.optJSONObject(idx) ?: return@mapNotNull null
+                val id = obj.optString("id", "").ifBlank { return@mapNotNull null }
+                ReadingReminder(
+                    id = id,
+                    mode = ReminderMode.fromId(obj.optString("mode", ReminderMode.DAILY.id)),
+                    hour = obj.optInt("hour", 21).coerceIn(0, 23),
+                    minute = obj.optInt("minute", 0).coerceIn(0, 59),
+                    label = obj.optString("label", ""),
+                    targetDate = obj.optString("targetDate", ""),
+                    enabled = obj.optBoolean("enabled", true)
+                )
+            }.sortedWith(compareBy<ReadingReminder> { it.mode.ordinal }.thenBy { it.hour * 60 + it.minute })
+        } catch (_: Exception) {
+            emptyList()
+        }
+    }
+
+    fun saveReminders(list: List<ReadingReminder>) {
+        val sorted = list.sortedWith(
+            compareBy<ReadingReminder> { it.mode.ordinal }.thenBy { it.hour * 60 + it.minute }
+        )
+        _reminders.value = sorted
+        val arr = JSONArray()
+        sorted.forEach { r ->
+            arr.put(JSONObject().apply {
+                put("id", r.id)
+                put("mode", r.mode.id)
+                put("hour", r.hour)
+                put("minute", r.minute)
+                put("label", r.label)
+                put("targetDate", r.targetDate)
+                put("enabled", r.enabled)
+            })
+        }
+        prefs.edit { putString(KEY_REMINDERS, arr.toString()) }
     }
 
     suspend fun ensureSeeded() {
@@ -275,10 +319,12 @@ class NianLunRepository(
 
     fun buildBackupJson(
         records: List<ReadingRecordEntity>,
-        shelfItems: List<ShelfItemEntity>
+        shelfItems: List<ShelfItemEntity>,
+        reminders: List<ReadingReminder> = _reminders.value
     ): String {
         val root = JSONObject()
         root.put("app", "年轮")
+        root.put("version", 2)
         root.put("exportedAt", DateUtils.todayStr())
         root.put("dailyGoal", _preferences.value.dailyGoal)
 
@@ -317,15 +363,141 @@ class NianLunRepository(
             })
         }
         root.put("shelfItems", shelfArr)
+
+        val reminderArr = JSONArray()
+        reminders.forEach { rem ->
+            reminderArr.put(JSONObject().apply {
+                put("id", rem.id)
+                put("mode", rem.mode.id)
+                put("hour", rem.hour)
+                put("minute", rem.minute)
+                put("label", rem.label)
+                put("targetDate", rem.targetDate)
+                put("enabled", rem.enabled)
+            })
+        }
+        root.put("reminders", reminderArr)
         return root.toString(2)
+    }
+
+    suspend fun importBackupJson(jsonString: String, replaceExisting: Boolean): ImportResult {
+        return try {
+            val trimmed = jsonString.trim()
+            if (trimmed.isEmpty()) {
+                return ImportResult(success = false, errorMessage = "导入内容为空")
+            }
+            val root = JSONObject(trimmed)
+            val recArr = root.optJSONArray("records")
+            val shelfArr = root.optJSONArray("shelfItems")
+            if (recArr == null && shelfArr == null) {
+                return ImportResult(success = false, errorMessage = "未检测到有效的年轮备份数据（缺少 records 或 shelfItems）")
+            }
+
+            val parsedRecords = mutableListOf<ReadingRecordEntity>()
+            if (recArr != null) {
+                for (i in 0 until recArr.length()) {
+                    val o = recArr.optJSONObject(i) ?: continue
+                    val book = o.optString("book", "").trim()
+                    val date = o.optString("date", "").trim()
+                    if (book.isEmpty() || !date.matches(Regex("\\d{4}-\\d{2}-\\d{2}"))) continue
+                    parsedRecords += ReadingRecordEntity(
+                        id = o.optString("id", "").ifBlank { "rec_imp_${System.currentTimeMillis()}_$i" },
+                        date = date,
+                        startTime = o.optString("startTime", "20:00").ifBlank { "20:00" },
+                        endTime = o.optString("endTime", "20:30").ifBlank { "20:30" },
+                        book = book,
+                        pages = o.optInt("pages", 20).coerceAtLeast(1),
+                        duration = o.optInt("duration", 30).coerceAtLeast(1),
+                        mood = o.optString("mood", "serene").ifBlank { "serene" },
+                        location = o.optString("location", ""),
+                        isFinished = o.optBoolean("isFinished", false),
+                        notes = o.optString("notes", ""),
+                        shelfItemId = o.optString("shelfItemId", "")
+                    )
+                }
+            }
+
+            val parsedShelf = mutableListOf<ShelfItemEntity>()
+            if (shelfArr != null) {
+                for (i in 0 until shelfArr.length()) {
+                    val o = shelfArr.optJSONObject(i) ?: continue
+                    val title = o.optString("title", "").trim()
+                    if (title.isEmpty()) continue
+                    val type = if (o.optString("type", "book") == "periodical") "periodical" else "book"
+                    parsedShelf += ShelfItemEntity(
+                        id = o.optString("id", "").ifBlank { "shelf_imp_${System.currentTimeMillis()}_$i" },
+                        type = type,
+                        title = title,
+                        author = o.optString("author", ""),
+                        publisher = o.optString("publisher", ""),
+                        issueTime = o.optString("issueTime", ""),
+                        category = o.optString("category", if (type == "book") "文学散文" else "文化周刊")
+                            .ifBlank { if (type == "book") "文学散文" else "文化周刊" },
+                        status = if (o.optString("status", "reading") == "finished") "finished" else "reading",
+                        color = o.optString("color", "#34693F").ifBlank { "#34693F" },
+                        createdAt = o.optString("createdAt", DateUtils.todayStr()).ifBlank { DateUtils.todayStr() }
+                    )
+                }
+            }
+
+            if (replaceExisting) {
+                recordDao.deleteAll()
+                shelfDao.deleteAll()
+            }
+            if (parsedShelf.isNotEmpty()) shelfDao.upsertAll(parsedShelf)
+            if (parsedRecords.isNotEmpty()) recordDao.upsertAll(parsedRecords)
+
+            if (root.has("dailyGoal")) {
+                val goal = root.optInt("dailyGoal", 30).coerceIn(5, 360)
+                updatePreferences { it.copy(dailyGoal = goal) }
+            }
+
+            val remArr = root.optJSONArray("reminders")
+            if (remArr != null) {
+                val importedRem = (0 until remArr.length()).mapNotNull { i ->
+                    val o = remArr.optJSONObject(i) ?: return@mapNotNull null
+                    val id = o.optString("id", "").ifBlank { "rem_imp_${System.currentTimeMillis()}_$i" }
+                    ReadingReminder(
+                        id = id,
+                        mode = ReminderMode.fromId(o.optString("mode", ReminderMode.DAILY.id)),
+                        hour = o.optInt("hour", 21).coerceIn(0, 23),
+                        minute = o.optInt("minute", 0).coerceIn(0, 59),
+                        label = o.optString("label", ""),
+                        targetDate = o.optString("targetDate", ""),
+                        enabled = o.optBoolean("enabled", true)
+                    )
+                }
+                if (importedRem.isNotEmpty()) {
+                    val merged = if (replaceExisting) {
+                        importedRem
+                    } else {
+                        val byId = _reminders.value.associateBy { it.id }.toMutableMap()
+                        importedRem.forEach { byId[it.id] = it }
+                        byId.values.toList()
+                    }
+                    saveReminders(merged)
+                }
+            }
+
+            ImportResult(
+                success = true,
+                importedRecords = parsedRecords.size,
+                importedShelfItems = parsedShelf.size
+            )
+        } catch (e: Exception) {
+            ImportResult(
+                success = false,
+                errorMessage = "JSON 格式解析失败：${e.localizedMessage ?: "请检查备份文件是否完整"}"
+            )
+        }
     }
 
     companion object {
         private const val KEY_DAILY_GOAL = "daily_goal"
-        private const val KEY_ERA = "android_era"
         private const val KEY_THEME = "theme_pref"
         private const val KEY_LAYOUT = "layout_mode"
         private const val KEY_DYNAMIC_COLOR = "use_dynamic_color"
         private const val KEY_SEEDED = "initial_seeded_v1"
+        private const val KEY_REMINDERS = "reading_reminders_json"
     }
 }

@@ -82,6 +82,7 @@ fun CalendarScreen(
     onDeleteRecord: (ReadingRecordEntity) -> Unit,
     onStartTimer: () -> Unit,
     onOpenGoalDialog: () -> Unit,
+    onOpenReminderDialog: () -> Unit,
     onShiftMonth: (Int) -> Unit,
     onJumpToday: () -> Unit,
     onSelectDate: (String) -> Unit
@@ -95,7 +96,8 @@ fun CalendarScreen(
             timerRunning = timerRunning,
             onCheckInToday = { onAddRecordForDate(DateUtils.todayStr()) },
             onStartTimer = onStartTimer,
-            onOpenGoalDialog = onOpenGoalDialog
+            onOpenGoalDialog = onOpenGoalDialog,
+            onOpenReminderDialog = onOpenReminderDialog
         )
 
         // 2. Adaptive Master-Detail Layout (2-Column on Tablet, Stacked on Phone)
@@ -158,7 +160,8 @@ private fun TodayChallengeHeroCard(
     timerRunning: Boolean,
     onCheckInToday: () -> Unit,
     onStartTimer: () -> Unit,
-    onOpenGoalDialog: () -> Unit
+    onOpenGoalDialog: () -> Unit,
+    onOpenReminderDialog: () -> Unit
 ) {
     val eraStyle = LocalNianLunStyle.current
     val rawPct = (todaySummary.totalMins.toFloat() / dailyGoal.coerceAtLeast(1)).coerceIn(0f, 1f)
@@ -311,6 +314,13 @@ private fun TodayChallengeHeroCard(
                         modifier = Modifier.testTag("hero_goal_btn")
                     ) {
                         Text("🎯 调整目标")
+                    }
+                    OutlinedButton(
+                        onClick = onOpenReminderDialog,
+                        shape = RoundedCornerShape(eraStyle.buttonRadius),
+                        modifier = Modifier.testTag("hero_reminder_btn")
+                    ) {
+                        Text("⏰ 设提醒")
                     }
                 }
             }

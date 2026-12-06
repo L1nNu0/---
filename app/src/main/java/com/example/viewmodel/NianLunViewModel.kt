@@ -20,7 +20,6 @@ import com.example.data.NotificationEntity
 import com.example.data.ReadingRecordEntity
 import com.example.data.ShelfItemEntity
 import com.example.data.UserPreferences
-import com.example.model.AndroidEra
 import com.example.model.DaySummary
 import com.example.model.EarnedMedal
 import com.example.model.HeadsUpPush
@@ -28,9 +27,13 @@ import com.example.model.LayoutMode
 import com.example.model.MainTab
 import com.example.model.MedalTier
 import com.example.model.ReadingMood
+import com.example.model.ReadingReminder
+import com.example.model.ReminderMode
 import com.example.model.ReportPeriod
 import com.example.model.ShelfDefaults
 import com.example.model.ThemePreference
+import com.example.reminder.ReminderScheduler
+import com.example.ui.theme.ShelfCoverPalette
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -40,10 +43,13 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlin.math.abs
 
 data class RecordEditorDraft(
     val existingId: String? = null,
     val shelfItemId: String = "",
+    val workType: String = "book", // "book" -> 书架, "periodical" -> 报刊架
+    val authorOrPublisher: String = "",
     val book: String = "",
     val date: String = DateUtils.todayStr(),
     val location: String = "",
@@ -76,18 +82,23 @@ data class NianLunUiState(
     val recordEditorDraft: RecordEditorDraft? = null,
     val showGoalDialog: Boolean = false,
     val showNotificationDialog: Boolean = false,
+    val showReminderDialog: Boolean = false,
+    val showImportDialog: Boolean = false,
     val shelfEditorType: String? = null,
     val shelfEditorItem: ShelfItemEntity? = null
 )
 
 class NianLunViewModel(application: Application) : AndroidViewModel(application) {
 
+    private val appContext: Context = application.applicationContext
+
     private val repository = NianLunRepository(
-        context = application.applicationContext,
-        db = NianLunDatabase.getInstance(application.applicationContext)
+        context = appContext,
+        db = NianLunDatabase.getInstance(appContext)
     )
 
     val preferences: StateFlow<UserPreferences> = repository.preferences
+    val reminders: StateFlow<List<ReadingReminder>> = repository.reminders
 
     val records: StateFlow<List<ReadingRecordEntity>> = repository.records
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
@@ -106,21 +117,18 @@ class NianLunViewModel(application: Application) : AndroidViewModel(application)
 
     init {
         createNotificationChannel()
+        ReminderScheduler.ensureChannel(appContext)
+        ReminderScheduler.scheduleAll(appContext, repository.reminders.value)
         viewModelScope.launch {
             repository.ensureSeeded()
         }
     }
 
     // =========================================================================
-    // Navigation & Appearance
+    // Navigation & Appearance (Material You Only)
     // =========================================================================
     fun selectTab(tab: MainTab) {
         _uiState.update { it.copy(activeTab = tab) }
-    }
-
-    fun setEra(era: AndroidEra) {
-        repository.updatePreferences { it.copy(era = era) }
-        showMessage("已切换至 ${era.title}")
     }
 
     fun setThemePreference(pref: ThemePreference) {
@@ -136,7 +144,7 @@ class NianLunViewModel(application: Application) : AndroidViewModel(application)
 
     fun setUseDynamicColor(enabled: Boolean) {
         repository.updatePreferences { it.copy(useDynamicColor = enabled) }
-        showMessage(if (enabled) "已开启 Android 12+ 动态壁纸取色" else "已切换回年轮自然色系")
+        showMessage(if (enabled) "已开启 Android 12+ Material You 动态取色" else "已切换回年轮自然色系")
     }
 
     fun setLayoutMode(mode: LayoutMode) {
@@ -261,7 +269,7 @@ class NianLunViewModel(application: Application) : AndroidViewModel(application)
     }
 
     // =========================================================================
-    // Reading Records CRUD & Achievement Trigger
+    // Reading Records CRUD + Automatic Bookshelf / Periodical Rack Placement
     // =========================================================================
     fun openNewRecordEditor(
         dateStr: String = _uiState.value.selectedDate,
@@ -274,6 +282,12 @@ class NianLunViewModel(application: Application) : AndroidViewModel(application)
             it.copy(
                 recordEditorDraft = RecordEditorDraft(
                     shelfItemId = shelfItem?.id ?: "",
+                    workType = shelfItem?.type ?: "book",
+                    authorOrPublisher = if (shelfItem?.type == "periodical") {
+                        shelfItem.publisher
+                    } else {
+                        shelfItem?.author ?: ""
+                    },
                     book = shelfItem?.title ?: "",
                     date = dateStr,
                     startTime = prefillStart,
@@ -285,11 +299,21 @@ class NianLunViewModel(application: Application) : AndroidViewModel(application)
     }
 
     fun openEditRecordEditor(record: ReadingRecordEntity) {
+        val matched = shelfItems.value.firstOrNull { item ->
+            (record.shelfItemId.isNotEmpty() && item.id == record.shelfItemId) ||
+                ShelfDefaults.normalizeWorkTitle(item.title) == ShelfDefaults.normalizeWorkTitle(record.book)
+        }
         _uiState.update {
             it.copy(
                 recordEditorDraft = RecordEditorDraft(
                     existingId = record.id,
                     shelfItemId = record.shelfItemId,
+                    workType = matched?.type ?: "book",
+                    authorOrPublisher = if (matched?.type == "periodical") {
+                        matched.publisher
+                    } else {
+                        matched?.author ?: ""
+                    },
                     book = record.book,
                     date = record.date,
                     location = record.location,
@@ -322,7 +346,34 @@ class NianLunViewModel(application: Application) : AndroidViewModel(application)
                 (draft.shelfItemId.isNotEmpty() && item.id == draft.shelfItemId) ||
                     ShelfDefaults.normalizeWorkTitle(item.title) == ShelfDefaults.normalizeWorkTitle(trimmedBook)
             }
-            val linkedShelfId = matchedShelf?.id ?: draft.shelfItemId
+
+            // Automatically place new book or periodical onto the corresponding rack!
+            var autoAddedRackLabel: String? = null
+            val linkedShelfId = if (matchedShelf != null) {
+                if (draft.isFinished && matchedShelf.status != "finished") {
+                    repository.upsertShelfItem(matchedShelf.copy(status = "finished"))
+                }
+                matchedShelf.id
+            } else {
+                val isPeriodical = draft.workType == "periodical"
+                val newShelfId = "shelf_auto_${System.currentTimeMillis()}"
+                val colorIndex = abs(trimmedBook.hashCode()) % ShelfCoverPalette.size
+                val newItem = ShelfItemEntity(
+                    id = newShelfId,
+                    type = if (isPeriodical) "periodical" else "book",
+                    title = trimmedBook,
+                    author = if (!isPeriodical) draft.authorOrPublisher.trim().ifBlank { "待补充作者" } else "",
+                    publisher = if (isPeriodical) draft.authorOrPublisher.trim().ifBlank { "订阅报刊" } else "",
+                    issueTime = if (isPeriodical) draft.date else "",
+                    category = if (isPeriodical) ShelfDefaults.periodicalCategories.first() else ShelfDefaults.bookCategories.first(),
+                    status = if (draft.isFinished) "finished" else "reading",
+                    color = ShelfCoverPalette[colorIndex],
+                    createdAt = draft.date
+                )
+                repository.upsertShelfItem(newItem)
+                autoAddedRackLabel = if (isPeriodical) "报刊架" else "书架"
+                newShelfId
+            }
 
             val entity = ReadingRecordEntity(
                 id = draft.existingId ?: "rec_${System.currentTimeMillis()}",
@@ -341,11 +392,6 @@ class NianLunViewModel(application: Application) : AndroidViewModel(application)
 
             repository.upsertRecord(entity)
 
-            if (draft.isFinished && matchedShelf != null && matchedShelf.status != "finished") {
-                repository.upsertShelfItem(matchedShelf.copy(status = "finished"))
-            }
-
-            // Compute updated day summary for achievement notification
             val updatedList = currentList.filterNot { it.id == entity.id } + entity
             val afterSum = summarizeDay(draft.date, updatedList, goal)
 
@@ -369,7 +415,8 @@ class NianLunViewModel(application: Application) : AndroidViewModel(application)
                 } else {
                     "每日挑战达成 · 获得「${afterSum.tier.title}」"
                 }
-                val msg = "${draft.date} 累计阅读 ${afterSum.totalMins} 分钟（共 ${afterSum.totalPages} 页），新勋章已存入勋章墙，可翻面查看阅读记录！"
+                val rackSuffix = autoAddedRackLabel?.let { "，并已自动放入$it" } ?: ""
+                val msg = "${draft.date} 累计阅读 ${afterSum.totalMins} 分钟（共 ${afterSum.totalPages} 页）$rackSuffix，新勋章已存入勋章墙！"
                 repository.addNotification(
                     NotificationEntity(
                         id = "ntf_${System.currentTimeMillis()}",
@@ -382,7 +429,12 @@ class NianLunViewModel(application: Application) : AndroidViewModel(application)
                 )
                 triggerAchievementPush(title, msg, afterSum.tier)
             } else {
-                showMessage(if (draft.existingId != null) "阅读记录已更新" else "打卡成功，年轮又厚了一圈！")
+                val msg = when {
+                    autoAddedRackLabel != null -> "打卡成功，已自动放入$autoAddedRackLabel！"
+                    draft.existingId != null -> "阅读记录已更新"
+                    else -> "打卡成功，年轮又厚了一圈！"
+                }
+                showMessage(msg)
             }
         }
     }
@@ -391,6 +443,81 @@ class NianLunViewModel(application: Application) : AndroidViewModel(application)
         viewModelScope.launch {
             repository.deleteRecord(recordId)
             showMessage("已删除阅读记录")
+        }
+    }
+
+    // =========================================================================
+    // Scheduled Reading Reminders (Daily Slots & Next-Day Advance Reminders)
+    // =========================================================================
+    fun setShowReminderDialog(show: Boolean) {
+        _uiState.update { it.copy(showReminderDialog = show) }
+    }
+
+    fun addReadingReminder(mode: ReminderMode, hour: Int, minute: Int, label: String) {
+        val targetDate = if (mode == ReminderMode.NEXT_DAY) {
+            DateUtils.addDays(DateUtils.todayStr(), 1)
+        } else {
+            ""
+        }
+        val reminder = ReadingReminder(
+            id = "rem_${System.currentTimeMillis()}",
+            mode = mode,
+            hour = hour.coerceIn(0, 23),
+            minute = minute.coerceIn(0, 59),
+            label = label.trim().ifBlank {
+                if (mode == ReminderMode.NEXT_DAY) "明日预约阅读" else "每日静心阅读"
+            },
+            targetDate = targetDate,
+            enabled = true
+        )
+        val next = reminders.value + reminder
+        repository.saveReminders(next)
+        ReminderScheduler.schedule(appContext, reminder)
+        _uiState.update { it.copy(showReminderDialog = false) }
+        val desc = if (mode == ReminderMode.NEXT_DAY) {
+            "已预约明天 ($targetDate) ${reminder.formattedTime()} 阅读提醒"
+        } else {
+            "已开启每日 ${reminder.formattedTime()} 阅读提醒"
+        }
+        showMessage(desc)
+    }
+
+    fun toggleReminder(reminderId: String, enabled: Boolean) {
+        val next = reminders.value.map { r ->
+            if (r.id == reminderId) r.copy(enabled = enabled) else r
+        }
+        repository.saveReminders(next)
+        next.firstOrNull { it.id == reminderId }?.let { updated ->
+            if (enabled) ReminderScheduler.schedule(appContext, updated)
+            else ReminderScheduler.cancel(appContext, updated.id)
+        }
+    }
+
+    fun deleteReminder(reminderId: String) {
+        ReminderScheduler.cancel(appContext, reminderId)
+        repository.saveReminders(reminders.value.filterNot { it.id == reminderId })
+        showMessage("已删除该阅读提醒")
+    }
+
+    // =========================================================================
+    // JSON Backup Export & Import
+    // =========================================================================
+    fun setShowImportDialog(show: Boolean) {
+        _uiState.update { it.copy(showImportDialog = show) }
+    }
+
+    fun buildBackupJson(): String = repository.buildBackupJson(records.value, shelfItems.value, reminders.value)
+
+    fun importBackupJson(jsonString: String, replaceExisting: Boolean) {
+        viewModelScope.launch {
+            val result = repository.importBackupJson(jsonString, replaceExisting)
+            if (result.success) {
+                ReminderScheduler.scheduleAll(appContext, repository.reminders.value)
+                _uiState.update { it.copy(showImportDialog = false) }
+                showMessage("导入成功：${result.importedRecords} 条阅读记录，${result.importedShelfItems} 部书架/报刊作品")
+            } else {
+                showMessage(result.errorMessage ?: "数据导入失败，请检查 JSON 文件")
+            }
         }
     }
 
@@ -527,7 +654,7 @@ class NianLunViewModel(application: Application) : AndroidViewModel(application)
     }
 
     // =========================================================================
-    // Dialogs, Notifications, Backup & Reset
+    // Dialogs, Notifications & Reset
     // =========================================================================
     fun setShowGoalDialog(show: Boolean) {
         _uiState.update { it.copy(showGoalDialog = show) }
@@ -577,8 +704,6 @@ class NianLunViewModel(application: Application) : AndroidViewModel(application)
         _uiState.update { it.copy(headsUpPush = null) }
     }
 
-    fun buildBackupJson(): String = repository.buildBackupJson(records.value, shelfItems.value)
-
     fun resetToSeedData() {
         viewModelScope.launch {
             repository.resetToSeedData()
@@ -597,30 +722,28 @@ class NianLunViewModel(application: Application) : AndroidViewModel(application)
 
     private fun createNotificationChannel() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val ctx = getApplication<Application>()
             val channel = NotificationChannel(
                 CHANNEL_ID,
-                ctx.getString(R.string.notification_channel_name),
+                appContext.getString(R.string.notification_channel_name),
                 NotificationManager.IMPORTANCE_DEFAULT
             ).apply {
-                description = ctx.getString(R.string.notification_channel_desc)
+                description = appContext.getString(R.string.notification_channel_desc)
             }
-            val manager = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
+            val manager = appContext.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
             manager?.createNotificationChannel(channel)
         }
     }
 
     private fun postSystemNotificationIfPermitted(title: String, message: String) {
-        val ctx = getApplication<Application>()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             val granted = ContextCompat.checkSelfPermission(
-                ctx,
+                appContext,
                 Manifest.permission.POST_NOTIFICATIONS
             ) == PackageManager.PERMISSION_GRANTED
             if (!granted) return
         }
         try {
-            val notification = NotificationCompat.Builder(ctx, CHANNEL_ID)
+            val notification = NotificationCompat.Builder(appContext, CHANNEL_ID)
                 .setSmallIcon(R.mipmap.ic_launcher_round)
                 .setContentTitle(title)
                 .setContentText(message)
@@ -628,7 +751,7 @@ class NianLunViewModel(application: Application) : AndroidViewModel(application)
                 .setPriority(NotificationCompat.PRIORITY_DEFAULT)
                 .setAutoCancel(true)
                 .build()
-            NotificationManagerCompat.from(ctx).notify(System.currentTimeMillis().toInt(), notification)
+            NotificationManagerCompat.from(appContext).notify(System.currentTimeMillis().toInt(), notification)
         } catch (_: SecurityException) {
             // Permission not granted; in-app heads-up banner still shown.
         }

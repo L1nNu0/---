@@ -41,6 +41,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -61,6 +62,7 @@ import com.example.data.NotificationEntity
 import com.example.data.ReadingRecordEntity
 import com.example.data.ShelfItemEntity
 import com.example.model.ReadingMood
+import com.example.model.ReminderMode
 import com.example.model.ShelfDefaults
 import com.example.ui.components.EraFilterChip
 import com.example.ui.components.MoodBadge
@@ -71,6 +73,7 @@ import com.example.ui.theme.LocalNianLunStyle
 import com.example.ui.theme.ShelfCoverPalette
 import com.example.ui.theme.parseHexColor
 import com.example.viewmodel.RecordEditorDraft
+import java.util.Locale
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -82,6 +85,8 @@ fun RecordEditorDialog(
 ) {
     val eraStyle = LocalNianLunStyle.current
     var book by remember(initialDraft) { mutableStateOf(initialDraft.book) }
+    var workType by remember(initialDraft) { mutableStateOf(initialDraft.workType) }
+    var authorOrPublisher by remember(initialDraft) { mutableStateOf(initialDraft.authorOrPublisher) }
     var date by remember(initialDraft) { mutableStateOf(initialDraft.date) }
     var location by remember(initialDraft) { mutableStateOf(initialDraft.location) }
     var startTime by remember(initialDraft) { mutableStateOf(initialDraft.startTime) }
@@ -93,6 +98,14 @@ fun RecordEditorDialog(
     var isFinished by remember(initialDraft) { mutableStateOf(initialDraft.isFinished) }
     var linkedShelfId by remember(initialDraft) { mutableStateOf(initialDraft.shelfItemId) }
 
+    val matchedExisting = remember(book, linkedShelfId, shelfItems) {
+        val norm = ShelfDefaults.normalizeWorkTitle(book)
+        shelfItems.firstOrNull { item ->
+            (linkedShelfId.isNotEmpty() && item.id == linkedShelfId && ShelfDefaults.normalizeWorkTitle(item.title) == norm) ||
+                (norm.isNotEmpty() && ShelfDefaults.normalizeWorkTitle(item.title) == norm)
+        }
+    }
+
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false)
@@ -100,7 +113,7 @@ fun RecordEditorDialog(
         Surface(
             modifier = Modifier
                 .fillMaxWidth(0.94f)
-                .heightIn(max = 680.dp),
+                .heightIn(max = 700.dp),
             shape = RoundedCornerShape(eraStyle.cardRadius),
             color = MaterialTheme.colorScheme.surface,
             tonalElevation = 6.dp
@@ -117,7 +130,7 @@ fun RecordEditorDialog(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = if (initialDraft.existingId != null) "✏️ 编辑阅读记录" else "📖 添加阅读记录",
+                        text = if (initialDraft.existingId != null) "✏️ 编辑阅读记录" else "📖 记一笔阅读",
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )
@@ -126,7 +139,7 @@ fun RecordEditorDialog(
                     }
                 }
 
-                // Quick select from bookshelf
+                // Quick select from bookshelf / periodical rack
                 if (shelfItems.isNotEmpty() && initialDraft.existingId == null) {
                     Row(
                         modifier = Modifier
@@ -136,11 +149,13 @@ fun RecordEditorDialog(
                     ) {
                         shelfItems.take(8).forEach { item ->
                             EraFilterChip(
-                                label = item.title,
+                                label = "${if (item.type == "periodical") "📰" else "📚"} ${item.title}",
                                 selected = book == item.title,
                                 onClick = {
                                     book = item.title
                                     linkedShelfId = item.id
+                                    workType = item.type
+                                    authorOrPublisher = if (item.type == "periodical") item.publisher else item.author
                                 }
                             )
                         }
@@ -149,7 +164,19 @@ fun RecordEditorDialog(
 
                 OutlinedTextField(
                     value = book,
-                    onValueChange = { book = it },
+                    onValueChange = {
+                        book = it
+                        val found = shelfItems.firstOrNull { item ->
+                            ShelfDefaults.normalizeWorkTitle(item.title) == ShelfDefaults.normalizeWorkTitle(it)
+                        }
+                        if (found != null) {
+                            linkedShelfId = found.id
+                            workType = found.type
+                            authorOrPublisher = if (found.type == "periodical") found.publisher else found.author
+                        } else {
+                            linkedShelfId = ""
+                        }
+                    },
                     label = { Text("书目 / 报刊名称 *") },
                     placeholder = { Text("例如：《瓦尔登湖》或《三联生活周刊》") },
                     singleLine = true,
@@ -158,6 +185,63 @@ fun RecordEditorDialog(
                         .fillMaxWidth()
                         .testTag("record_book_input")
                 )
+
+                // Work Type selector -> auto-places into Bookshelf or Periodical Rack
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "作品归属架子",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        val rackHint = when {
+                            matchedExisting != null ->
+                                if (matchedExisting.type == "periodical") "🔗 已在报刊架，自动关联" else "🔗 已在书架，自动关联"
+                            workType == "periodical" -> "✨ 保存后自动放入报刊架"
+                            else -> "✨ 保存后自动放入书架"
+                        }
+                        Text(
+                            text = rackHint,
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+
+                    SegmentedOptionRow(
+                        options = listOf(
+                            "book" to "📚 书籍（自动入书架）",
+                            "periodical" to "📰 报刊（自动入报刊架）"
+                        ),
+                        selected = matchedExisting?.type ?: workType,
+                        onSelect = { nextType ->
+                            if (matchedExisting == null) {
+                                workType = nextType
+                            }
+                        },
+                        testTagPrefix = "record_work_type"
+                    )
+
+                    if (matchedExisting == null) {
+                        OutlinedTextField(
+                            value = authorOrPublisher,
+                            onValueChange = { authorOrPublisher = it },
+                            label = {
+                                Text(if (workType == "periodical") "报社 / 出版机构（可选）" else "书籍作者（可选）")
+                            },
+                            placeholder = {
+                                Text(if (workType == "periodical") "如：三联书店、联合报系" else "如：刘慈欣、马尔克斯")
+                            },
+                            singleLine = true,
+                            shape = RoundedCornerShape(eraStyle.inputRadius),
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                }
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -364,7 +448,9 @@ fun RecordEditorDialog(
                                 onSave(
                                     RecordEditorDraft(
                                         existingId = initialDraft.existingId,
-                                        shelfItemId = linkedShelfId,
+                                        shelfItemId = matchedExisting?.id ?: linkedShelfId,
+                                        workType = matchedExisting?.type ?: workType,
+                                        authorOrPublisher = authorOrPublisher.trim(),
                                         book = book.trim(),
                                         date = safeDate,
                                         location = location.trim(),
@@ -383,7 +469,321 @@ fun RecordEditorDialog(
                         shape = RoundedCornerShape(eraStyle.buttonRadius),
                         modifier = Modifier.testTag("save_record_btn")
                     ) {
-                        Text("保存打卡记录")
+                        Text("保存打卡并上架")
+                    }
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun ReminderEditorDialog(
+    onDismiss: () -> Unit,
+    onSave: (ReminderMode, Int, Int, String) -> Unit
+) {
+    val eraStyle = LocalNianLunStyle.current
+    var mode by remember { mutableStateOf(ReminderMode.DAILY) }
+    var hour by remember { mutableIntStateOf(21) }
+    var minute by remember { mutableIntStateOf(0) }
+    var label by remember { mutableStateOf("") }
+    val tomorrowStr = remember { DateUtils.addDays(DateUtils.todayStr(), 1) }
+
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        Surface(
+            modifier = Modifier
+                .fillMaxWidth(0.92f)
+                .heightIn(max = 620.dp),
+            shape = RoundedCornerShape(eraStyle.cardRadius),
+            color = MaterialTheme.colorScheme.surface
+        ) {
+            Column(
+                modifier = Modifier
+                    .padding(20.dp)
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "⏰ 添加阅读提醒",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold
+                    )
+                    IconButton(onClick = onDismiss) {
+                        Icon(Icons.Default.Close, contentDescription = "关闭")
+                    }
+                }
+
+                SegmentedOptionRow(
+                    options = listOf(
+                        ReminderMode.DAILY to "每天定时提醒",
+                        ReminderMode.NEXT_DAY to "提前一天（明天）"
+                    ),
+                    selected = mode,
+                    onSelect = { mode = it },
+                    testTagPrefix = "reminder_mode"
+                )
+
+                Text(
+                    text = if (mode == ReminderMode.NEXT_DAY) {
+                        "将在明天（$tomorrowStr）到达设定时间时，为你推送一条一次性阅读提醒通知。"
+                    } else {
+                        "每天到达设定时间时，为你推送一条静心阅读提醒通知。"
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+
+                // Quick time-of-day slots
+                Text(
+                    text = "常用阅读时段快捷选择",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    listOf(
+                        Triple("清晨 07:30", 7, 30),
+                        Triple("上午 09:30", 9, 30),
+                        Triple("午休 12:30", 12, 30),
+                        Triple("傍晚 18:30", 18, 30),
+                        Triple("睡前 21:30", 21, 30)
+                    ).forEach { (slotName, h, m) ->
+                        EraFilterChip(
+                            label = slotName,
+                            selected = hour == h && minute == m,
+                            onClick = {
+                                hour = h
+                                minute = m
+                                if (label.isBlank()) label = slotName.substringBefore(" ") + "阅读"
+                            }
+                        )
+                    }
+                }
+
+                // Precision Hour & Minute Selector
+                Surface(
+                    shape = RoundedCornerShape(18.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainer,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 14.dp, horizontal = 16.dp),
+                        horizontalArrangement = Arrangement.SpaceEvenly,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        TimeStepperColumn(
+                            title = "小时",
+                            value = hour,
+                            onMinus = { hour = (hour + 23) % 24 },
+                            onPlus = { hour = (hour + 1) % 24 }
+                        )
+                        Text(
+                            text = ":",
+                            style = MaterialTheme.typography.displaySmall,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                        TimeStepperColumn(
+                            title = "分钟",
+                            value = minute,
+                            onMinus = { minute = (minute + 55) % 60 },
+                            onPlus = { minute = (minute + 5) % 60 }
+                        )
+                    }
+                }
+
+                OutlinedTextField(
+                    value = label,
+                    onValueChange = { label = it },
+                    label = { Text("提醒备注 / 计划书目（可选）") },
+                    placeholder = { Text("例如：睡前读《瓦尔登湖》20分钟") },
+                    singleLine = true,
+                    shape = RoundedCornerShape(eraStyle.inputRadius),
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End
+                ) {
+                    TextButton(onClick = onDismiss) { Text("取消") }
+                    Spacer(Modifier.width(8.dp))
+                    Button(
+                        onClick = { onSave(mode, hour, minute, label) },
+                        shape = RoundedCornerShape(eraStyle.buttonRadius),
+                        modifier = Modifier.testTag("save_reminder_btn")
+                    ) {
+                        Text("保存并开启提醒")
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TimeStepperColumn(
+    title: String,
+    value: Int,
+    onMinus: () -> Unit,
+    onPlus: () -> Unit
+) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Surface(
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.primaryContainer,
+                modifier = Modifier
+                    .size(36.dp)
+                    .clip(CircleShape)
+                    .clickable(onClick = onMinus)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Text("−", fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                }
+            }
+            Text(
+                text = String.format(Locale.US, "%02d", value),
+                style = MaterialTheme.typography.headlineMedium,
+                fontWeight = FontWeight.ExtraBold,
+                color = MaterialTheme.colorScheme.primary
+            )
+            Surface(
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.primaryContainer,
+                modifier = Modifier
+                    .size(36.dp)
+                    .clip(CircleShape)
+                    .clickable(onClick = onPlus)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Text("+", fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun ImportBackupDialog(
+    onDismiss: () -> Unit,
+    onPickJsonFile: (Boolean) -> Unit,
+    onImportRawJson: (String, Boolean) -> Unit
+) {
+    val eraStyle = LocalNianLunStyle.current
+    var replaceExisting by remember { mutableStateOf(false) }
+    var rawJsonText by remember { mutableStateOf("") }
+
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        Surface(
+            modifier = Modifier
+                .fillMaxWidth(0.92f)
+                .heightIn(max = 620.dp),
+            shape = RoundedCornerShape(eraStyle.cardRadius),
+            color = MaterialTheme.colorScheme.surface
+        ) {
+            Column(
+                modifier = Modifier
+                    .padding(20.dp)
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "📥 导入 JSON 备份数据",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold
+                    )
+                    IconButton(onClick = onDismiss) {
+                        Icon(Icons.Default.Close, contentDescription = "关闭")
+                    }
+                }
+
+                Text(
+                    text = "可选择之前导出的年轮 .json 备份文件，或直接粘贴 JSON 备份文本恢复记录、书架与提醒。",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+
+                SegmentedOptionRow(
+                    options = listOf(
+                        false to "合并到现有数据",
+                        true to "覆盖现有数据"
+                    ),
+                    selected = replaceExisting,
+                    onSelect = { replaceExisting = it },
+                    testTagPrefix = "import_mode"
+                )
+
+                Button(
+                    onClick = { onPickJsonFile(replaceExisting) },
+                    shape = RoundedCornerShape(eraStyle.buttonRadius),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("pick_json_file_btn")
+                ) {
+                    Text("📂 选择手机中的 JSON 备份文件")
+                }
+
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+
+                OutlinedTextField(
+                    value = rawJsonText,
+                    onValueChange = { rawJsonText = it },
+                    label = { Text("或直接粘贴 JSON 备份文本") },
+                    placeholder = { Text("{\"app\": \"年轮\", \"records\": [...], ...}") },
+                    minLines = 4,
+                    maxLines = 7,
+                    shape = RoundedCornerShape(eraStyle.inputRadius),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("import_json_textarea")
+                )
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End
+                ) {
+                    TextButton(onClick = onDismiss) { Text("取消") }
+                    Spacer(Modifier.width(8.dp))
+                    Button(
+                        onClick = { onImportRawJson(rawJsonText, replaceExisting) },
+                        enabled = rawJsonText.isNotBlank(),
+                        shape = RoundedCornerShape(eraStyle.buttonRadius),
+                        modifier = Modifier.testTag("import_json_text_btn")
+                    ) {
+                        Text("从文本导入")
                     }
                 }
             }
@@ -895,7 +1295,6 @@ fun ShelfDetailDialog(
                     }
                 }
 
-                // Completion Milestone Banner
                 Surface(
                     shape = RoundedCornerShape((eraStyle.cardRadius * 0.6f).coerceAtLeast(6.dp)),
                     color = lerp(
@@ -923,7 +1322,6 @@ fun ShelfDetailDialog(
                     )
                 }
 
-                // Quick actions
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
