@@ -1,0 +1,6 @@
+{
+  "name": "年轮",
+  "description": "阅读打卡、书架报刊管理、3D年轮勋章墙与周月度阅读统计应用，支持多代安卓风格、深色模式及手机平板自适应视图。",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

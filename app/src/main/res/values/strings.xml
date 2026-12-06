@@ -1,0 +1,16 @@
+<resources>
+    <string name="app_name">年轮</string>
+    <string name="app_tagline">一页一圈，刻录阅读时光</string>
+    <string name="nav_calendar">日历</string>
+    <string name="nav_bookshelf">书架</string>
+    <string name="nav_medals">勋章</string>
+    <string name="nav_medals_wall">勋章墙</string>
+    <string name="nav_reports">报告</string>
+    <string name="nav_settings">外观</string>
+    <string name="action_add_record">记一笔</string>
+    <string name="action_toggle_theme">切换深色或浅色模式</string>
+    <string name="action_toggle_layout">切换手机或平板视图</string>
+    <string name="action_notifications">推送消息中心</string>
+    <string name="notification_channel_name">阅读挑战达标提醒</string>
+    <string name="notification_channel_desc">每日阅读挑战达成或勋章晋升时的通知提醒</string>
+</resources>

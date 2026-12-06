@@ -1,0 +1,5205 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-era="m3" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#3B6939" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>阅年轮 · 阅读打卡与年轮记录</title>
+  <style>
+    /* ==========================================================================
+       1. 设计系统与历代原生安卓外观变量 (Android Design Generations + Dark Mode)
+       支持: Material You (M3), Material 2, Material 1, Holo (4.x), Classic (2.3)
+       ========================================================================== */
+    :root {
+      /* 通用心情色彩令牌 */
+      --mood-serene: #3B82F6;     /* 宁静沉浸 */
+      --mood-inspired: #F59E0B;   /* 愉悦启发 */
+      --mood-warm: #10B981;       /* 治愈温暖 */
+      --mood-thoughtful: #8B5CF6; /* 感怀深思 */
+      --mood-excited: #EF4444;    /* 震撼激动 */
+      --mood-mellow: #64748B;     /* 略感疲惫 */
+
+      /* 布局尺寸变量 */
+      --rail-width: 88px;
+      --topbar-height: 64px;
+      --bottombar-height: 76px;
+      --transition-fast: 180ms cubic-bezier(0.2, 0, 0, 1);
+      --transition-med: 320ms cubic-bezier(0.2, 0, 0, 1);
+
+      /* 默认回退值 (Material You Light) */
+      --font-family: "Roboto", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+      --bg: #F6FBF2;
+      --surface: #FBFDF7;
+      --surface-variant: #E7EFE2;
+      --surface-container: #EEF5E9;
+      --surface-container-high: #E2ECD9;
+      --on-surface: #181D17;
+      --on-surface-variant: #424940;
+      --outline: #72796F;
+      --outline-variant: #C2C9BD;
+
+      --primary: #34693F;
+      --on-primary: #FFFFFF;
+      --primary-container: #B6F1BC;
+      --on-primary-container: #00210A;
+
+      --secondary: #516351;
+      --secondary-container: #D4E8D1;
+      --on-secondary-container: #0F1F11;
+
+      --tertiary: #8B5E34;
+      --tertiary-container: #FFDCBF;
+      --on-tertiary-container: #301400;
+
+      --danger: #BA1A1A;
+      --danger-container: #FFDAD6;
+      --on-danger-container: #410002;
+
+      /* 组件形态令牌 */
+      --topbar-bg: var(--surface);
+      --topbar-fg: var(--on-surface);
+      --topbar-shadow: none;
+      --topbar-border: 1px solid transparent;
+
+      --nav-bg: var(--surface-container);
+      --nav-indicator-bg: var(--primary-container);
+      --nav-indicator-fg: var(--on-primary-container);
+      --nav-indicator-radius: 999px;
+
+      --card-bg: var(--surface);
+      --card-radius: 24px;
+      --card-border: 1px solid var(--outline-variant);
+      --card-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+
+      --btn-radius: 999px;
+      --input-radius: 14px;
+      --fab-radius: 18px;
+      --fab-bg: var(--primary-container);
+      --fab-fg: var(--on-primary-container);
+      --fab-shadow: 0 4px 14px rgba(0, 0, 0, 0.14);
+      --btn-transform: none;
+      --header-gradient: none;
+    }
+
+    /* ---------- 1. Material You (Android 12-16) Dark ---------- */
+    html[data-era="m3"][data-theme="dark"] {
+      --bg: #101510;
+      --surface: #141A14;
+      --surface-variant: #252E24;
+      --surface-container: #1C231B;
+      --surface-container-high: #262E25;
+      --on-surface: #E1E4DC;
+      --on-surface-variant: #C2C9BD;
+      --outline: #8C9388;
+      --outline-variant: #3D463C;
+
+      --primary: #9AD4A1;
+      --on-primary: #003915;
+      --primary-container: #1B5129;
+      --on-primary-container: #B6F1BC;
+
+      --secondary: #B8CCB6;
+      --secondary-container: #3A4B3A;
+      --on-secondary-container: #D4E8D1;
+
+      --tertiary: #F0BC8E;
+      --tertiary-container: #633D18;
+      --on-tertiary-container: #FFDCBF;
+
+      --topbar-bg: #141A14;
+      --topbar-fg: #E1E4DC;
+      --nav-bg: #1C231B;
+      --card-bg: #1A2119;
+      --card-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+      --fab-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+    }
+
+    /* ---------- 2. Material Design 2 (Android 9-11) ---------- */
+    html[data-era="m2"][data-theme="light"] {
+      --bg: #F5F5F5;
+      --surface: #FFFFFF;
+      --surface-variant: #EEEEEE;
+      --surface-container: #FFFFFF;
+      --surface-container-high: #E8F0FE;
+      --on-surface: #202124;
+      --on-surface-variant: #5F6368;
+      --outline: #9AA0A6;
+      --outline-variant: #DADCE0;
+
+      --primary: #1A73E8;
+      --on-primary: #FFFFFF;
+      --primary-container: #D2E3FC;
+      --on-primary-container: #174EA6;
+
+      --secondary: #00897B;
+      --secondary-container: #E0F2F1;
+      --on-secondary-container: #004D40;
+
+      --tertiary: #F29900;
+      --tertiary-container: #FEF7E0;
+      --on-tertiary-container: #B06000;
+
+      --topbar-bg: #FFFFFF;
+      --topbar-fg: #202124;
+      --topbar-shadow: 0 1px 4px rgba(0,0,0,0.08);
+      --topbar-border: 1px solid #DADCE0;
+
+      --nav-bg: #FFFFFF;
+      --nav-indicator-bg: transparent;
+      --nav-indicator-fg: var(--primary);
+      --nav-indicator-radius: 10px;
+
+      --card-bg: #FFFFFF;
+      --card-radius: 12px;
+      --card-border: 1px solid #DADCE0;
+      --card-shadow: 0 1px 2px rgba(60,64,67,0.12), 0 1px 3px 1px rgba(60,64,67,0.06);
+
+      --btn-radius: 8px;
+      --input-radius: 8px;
+      --fab-radius: 999px;
+      --fab-bg: var(--primary);
+      --fab-fg: #FFFFFF;
+      --fab-shadow: 0 4px 12px rgba(26, 115, 232, 0.35);
+    }
+
+    html[data-era="m2"][data-theme="dark"] {
+      --bg: #121212;
+      --surface: #1E1E1E;
+      --surface-variant: #2C2C2C;
+      --surface-container: #1F1F1F;
+      --surface-container-high: #2D2D2D;
+      --on-surface: #E8EAED;
+      --on-surface-variant: #9AA0A6;
+      --outline: #5F6368;
+      --outline-variant: #3C4043;
+
+      --primary: #8AB4F8;
+      --on-primary: #0D294D;
+      --primary-container: #1E3A5F;
+      --on-primary-container: #D2E3FC;
+
+      --secondary: #4DB6AC;
+      --secondary-container: #193D3A;
+      --on-secondary-container: #B2DFDB;
+
+      --tertiary: #FDD663;
+      --tertiary-container: #49380E;
+      --on-tertiary-container: #FEF7E0;
+
+      --topbar-bg: #1F1F1F;
+      --topbar-fg: #E8EAED;
+      --topbar-shadow: 0 2px 6px rgba(0,0,0,0.4);
+      --topbar-border: 1px solid #3C4043;
+
+      --nav-bg: #1F1F1F;
+      --nav-indicator-bg: transparent;
+      --nav-indicator-fg: var(--primary);
+      --nav-indicator-radius: 10px;
+
+      --card-bg: #1E1E1E;
+      --card-radius: 12px;
+      --card-border: 1px solid #333639;
+      --card-shadow: 0 2px 6px rgba(0,0,0,0.35);
+
+      --btn-radius: 8px;
+      --input-radius: 8px;
+      --fab-radius: 999px;
+      --fab-bg: var(--primary);
+      --fab-fg: #121212;
+      --fab-shadow: 0 6px 16px rgba(0,0,0,0.5);
+    }
+
+    /* ---------- 3. Material Design 1 (Android 5.0-8.1 Lollipop/Oreo) ---------- */
+    html[data-era="m1"][data-theme="light"] {
+      --bg: #EEEEEE;
+      --surface: #FFFFFF;
+      --surface-variant: #E0E0E0;
+      --surface-container: #FAFAFA;
+      --surface-container-high: #E8F5E9;
+      --on-surface: #212121;
+      --on-surface-variant: #757575;
+      --outline: #BDBDBD;
+      --outline-variant: #E0E0E0;
+
+      --primary: #2E7D32;
+      --on-primary: #FFFFFF;
+      --primary-container: #C8E6C9;
+      --on-primary-container: #1B5E20;
+
+      --secondary: #FF8F00;
+      --secondary-container: #FFECB3;
+      --on-secondary-container: #E65100;
+
+      --tertiary: #00838F;
+      --tertiary-container: #B2EBF2;
+      --on-tertiary-container: #006064;
+
+      --topbar-bg: #2E7D32;
+      --topbar-fg: #FFFFFF;
+      --topbar-shadow: 0 3px 6px rgba(0,0,0,0.22);
+      --topbar-border: none;
+
+      --nav-bg: #FFFFFF;
+      --nav-indicator-bg: rgba(46, 125, 50, 0.12);
+      --nav-indicator-fg: #2E7D32;
+      --nav-indicator-radius: 4px;
+
+      --card-bg: #FFFFFF;
+      --card-radius: 4px;
+      --card-border: none;
+      --card-shadow: 0 2px 4px rgba(0,0,0,0.16), 0 1px 2px rgba(0,0,0,0.1);
+
+      --btn-radius: 3px;
+      --input-radius: 3px;
+      --fab-radius: 999px;
+      --fab-bg: #FF8F00;
+      --fab-fg: #FFFFFF;
+      --fab-shadow: 0 6px 12px rgba(0,0,0,0.28);
+      --btn-transform: uppercase;
+    }
+
+    html[data-era="m1"][data-theme="dark"] {
+      --bg: #212121;
+      --surface: #303030;
+      --surface-variant: #424242;
+      --surface-container: #2A2A2A;
+      --surface-container-high: #383838;
+      --on-surface: #FFFFFF;
+      --on-surface-variant: #BDBDBD;
+      --outline: #757575;
+      --outline-variant: #424242;
+
+      --primary: #4CAF50;
+      --on-primary: #FFFFFF;
+      --primary-container: #1B5E20;
+      --on-primary-container: #C8E6C9;
+
+      --secondary: #FFB300;
+      --secondary-container: #5D4037;
+      --on-secondary-container: #FFE082;
+
+      --tertiary: #26C6DA;
+      --tertiary-container: #006064;
+      --on-tertiary-container: #B2EBF2;
+
+      --topbar-bg: #1B5E20;
+      --topbar-fg: #FFFFFF;
+      --topbar-shadow: 0 4px 8px rgba(0,0,0,0.45);
+      --topbar-border: none;
+
+      --nav-bg: #262626;
+      --nav-indicator-bg: rgba(76, 175, 80, 0.22);
+      --nav-indicator-fg: #81C784;
+      --nav-indicator-radius: 4px;
+
+      --card-bg: #303030;
+      --card-radius: 4px;
+      --card-border: none;
+      --card-shadow: 0 3px 6px rgba(0,0,0,0.4);
+
+      --btn-radius: 3px;
+      --input-radius: 3px;
+      --fab-radius: 999px;
+      --fab-bg: #FFB300;
+      --fab-fg: #212121;
+      --fab-shadow: 0 6px 14px rgba(0,0,0,0.5);
+      --btn-transform: uppercase;
+    }
+
+    /* ---------- 4. Android Holo (Android 4.0-4.4 Ice Cream Sandwich / KitKat) ---------- */
+    html[data-era="holo"][data-theme="light"] {
+      --bg: #E5E5E5;
+      --surface: #F3F3F3;
+      --surface-variant: #DCDCDC;
+      --surface-container: #EAEAEA;
+      --surface-container-high: #D6EEF7;
+      --on-surface: #1A1A1A;
+      --on-surface-variant: #555555;
+      --outline: #999999;
+      --outline-variant: #C6C6C6;
+
+      --primary: #0099CC;
+      --on-primary: #FFFFFF;
+      --primary-container: #CCEBF5;
+      --on-primary-container: #005C7A;
+
+      --secondary: #669900;
+      --secondary-container: #E4F2C4;
+      --on-secondary-container: #385400;
+
+      --tertiary: #FF8800;
+      --tertiary-container: #FFE8CC;
+      --on-tertiary-container: #804400;
+
+      --topbar-bg: #DDDDDD;
+      --topbar-fg: #222222;
+      --topbar-shadow: inset 0 -3px 0 #33B5E5;
+      --topbar-border: 1px solid #BDBDBD;
+
+      --nav-bg: #DCDCDC;
+      --nav-indicator-bg: rgba(51, 181, 229, 0.22);
+      --nav-indicator-fg: #007DA6;
+      --nav-indicator-radius: 2px;
+
+      --card-bg: #F7F7F7;
+      --card-radius: 2px;
+      --card-border: 1px solid #C4C4C4;
+      --card-shadow: 0 1px 0 #FFFFFF;
+
+      --btn-radius: 2px;
+      --input-radius: 2px;
+      --fab-radius: 2px;
+      --fab-bg: #0099CC;
+      --fab-fg: #FFFFFF;
+      --fab-shadow: 0 2px 6px rgba(0, 153, 204, 0.45);
+    }
+
+    html[data-era="holo"][data-theme="dark"] {
+      --bg: #000000;
+      --surface: #11161A;
+      --surface-variant: #1D242B;
+      --surface-container: #14191F;
+      --surface-container-high: #1E2C36;
+      --on-surface: #F0F4F8;
+      --on-surface-variant: #9AA7B2;
+      --outline: #4B5864;
+      --outline-variant: #28333D;
+
+      --primary: #33B5E5;
+      --on-primary: #001B26;
+      --primary-container: #0C3A4C;
+      --on-primary-container: #8CE0FF;
+
+      --secondary: #99CC00;
+      --secondary-container: #2D3D00;
+      --on-secondary-container: #D9FF66;
+
+      --tertiary: #FFBB33;
+      --tertiary-container: #4D3600;
+      --on-tertiary-container: #FFE099;
+
+      --topbar-bg: #0D1115;
+      --topbar-fg: #F0F4F8;
+      --topbar-shadow: inset 0 -3px 0 #33B5E5;
+      --topbar-border: 1px solid #26313A;
+
+      --nav-bg: #0D1115;
+      --nav-indicator-bg: rgba(51, 181, 229, 0.2);
+      --nav-indicator-fg: #33B5E5;
+      --nav-indicator-radius: 2px;
+
+      --card-bg: #141A20;
+      --card-radius: 2px;
+      --card-border: 1px solid #2A3640;
+      --card-shadow: none;
+
+      --btn-radius: 2px;
+      --input-radius: 2px;
+      --fab-radius: 2px;
+      --fab-bg: #33B5E5;
+      --fab-fg: #00151E;
+      --fab-shadow: 0 0 12px rgba(51, 181, 229, 0.45);
+    }
+
+    /* ---------- 5. Android Classic (Android 2.3 Gingerbread 复古经典) ---------- */
+    html[data-era="classic"][data-theme="light"] {
+      --bg: #D8D8D8;
+      --surface: #EFEFEF;
+      --surface-variant: #CFCFCF;
+      --surface-container: #E3E3E3;
+      --surface-container-high: #DFF0B6;
+      --on-surface: #1A1A1A;
+      --on-surface-variant: #4F4F4F;
+      --outline: #808080;
+      --outline-variant: #ADADAD;
+
+      --primary: #689F38;
+      --on-primary: #FFFFFF;
+      --primary-container: #DCEDC8;
+      --on-primary-container: #33691E;
+
+      --secondary: #EF6C00;
+      --secondary-container: #FFE0B2;
+      --on-secondary-container: #E65100;
+
+      --tertiary: #5D4037;
+      --tertiary-container: #D7CCC8;
+      --on-tertiary-container: #3E2723;
+
+      --topbar-bg: linear-gradient(180deg, #525252 0%, #2C2C2C 100%);
+      --topbar-fg: #FFFFFF;
+      --topbar-shadow: 0 2px 4px rgba(0,0,0,0.35), inset 0 -2px 0 #A4C639;
+      --topbar-border: none;
+
+      --nav-bg: linear-gradient(180deg, #424242 0%, #222222 100%);
+      --nav-indicator-bg: linear-gradient(180deg, #A4C639 0%, #7BA020 100%);
+      --nav-indicator-fg: #111111;
+      --nav-indicator-radius: 6px;
+
+      --card-bg: linear-gradient(180deg, #FAFAFA 0%, #ECECEC 100%);
+      --card-radius: 6px;
+      --card-border: 1px solid #A8A8A8;
+      --card-shadow: inset 0 1px 0 #FFFFFF, 0 2px 3px rgba(0,0,0,0.15);
+
+      --btn-radius: 5px;
+      --input-radius: 4px;
+      --fab-radius: 8px;
+      --fab-bg: linear-gradient(180deg, #FFA726 0%, #EF6C00 100%);
+      --fab-fg: #FFFFFF;
+      --fab-shadow: 0 3px 6px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.45);
+    }
+
+    html[data-era="classic"][data-theme="dark"] {
+      --bg: #141414;
+      --surface: #242424;
+      --surface-variant: #323232;
+      --surface-container: #1D1D1D;
+      --surface-container-high: #2E3818;
+      --on-surface: #F2F2F2;
+      --on-surface-variant: #B3B3B3;
+      --outline: #666666;
+      --outline-variant: #404040;
+
+      --primary: #A4C639;
+      --on-primary: #141C00;
+      --primary-container: #38490A;
+      --on-primary-container: #DDF294;
+
+      --secondary: #FF9800;
+      --secondary-container: #523000;
+      --on-secondary-container: #FFD180;
+
+      --tertiary: #BCAAA4;
+      --tertiary-container: #3E2723;
+      --on-tertiary-container: #EFEBE9;
+
+      --topbar-bg: linear-gradient(180deg, #3A3A3A 0%, #191919 100%);
+      --topbar-fg: #FFFFFF;
+      --topbar-shadow: 0 2px 6px rgba(0,0,0,0.6), inset 0 -2px 0 #A4C639;
+      --topbar-border: none;
+
+      --nav-bg: linear-gradient(180deg, #2D2D2D 0%, #141414 100%);
+      --nav-indicator-bg: linear-gradient(180deg, #A4C639 0%, #739318 100%);
+      --nav-indicator-fg: #0D1200;
+      --nav-indicator-radius: 6px;
+
+      --card-bg: linear-gradient(180deg, #2B2B2B 0%, #202020 100%);
+      --card-radius: 6px;
+      --card-border: 1px solid #444444;
+      --card-shadow: inset 0 1px 0 rgba(255,255,255,0.08), 0 2px 6px rgba(0,0,0,0.45);
+
+      --btn-radius: 5px;
+      --input-radius: 4px;
+      --fab-radius: 8px;
+      --fab-bg: linear-gradient(180deg, #FFB74D 0%, #F57C00 100%);
+      --fab-fg: #1A0E00;
+      --fab-shadow: 0 4px 10px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.35);
+    }
+
+    /* ==========================================================================
+       2. 基础复位与全局排版
+       ========================================================================== */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: var(--font-family);
+      background: var(--bg);
+      color: var(--on-surface);
+      line-height: 1.5;
+      min-height: 100vh;
+      overflow-x: hidden;
+      transition: background var(--transition-med), color var(--transition-med);
+    }
+
+    /* Classic 风格下的深色底部/侧边栏文字可读性修复 */
+    html[data-era="classic"] .nav-item {
+      color: #D0D0D0;
+    }
+    html[data-era="classic"] .nav-item.active {
+      color: #FFFFFF;
+    }
+
+    button, input, textarea, select {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    /* ==========================================================================
+       3. 自适应窗口外框 (自动适配 / 手机模拟 / 平板视图)
+       ========================================================================== */
+    .viewport-wrapper {
+      min-height: 100vh;
+      width: 100%;
+      display: flex;
+      justify-content: center;
+      background: var(--bg);
+      transition: background var(--transition-med);
+    }
+
+    /* 手动切换为“手机视图预览”时的模拟外框 */
+    .viewport-wrapper.force-phone {
+      background: color-mix(in srgb, var(--bg) 82%, #000000 18%);
+      padding: 16px 0;
+    }
+    .viewport-wrapper.force-phone .app-shell {
+      width: 100%;
+      max-width: 420px;
+      min-height: calc(100vh - 32px);
+      max-height: 880px;
+      border-radius: 32px;
+      overflow: hidden;
+      border: 6px solid #222;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+      position: relative;
+    }
+
+    .app-shell {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      min-height: 100vh;
+      background: var(--bg);
+      position: relative;
+    }
+
+    /* ==========================================================================
+       4. 导航系统: 平板侧边导航栏 (Navigation Rail) & 手机底部导航栏 (Bottom Bar)
+       ========================================================================== */
+    .nav-rail {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      width: var(--rail-width);
+      background: var(--nav-bg);
+      border-right: 1px solid var(--outline-variant);
+      padding: 16px 8px 20px;
+      position: fixed;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      z-index: 40;
+      gap: 10px;
+      transition: background var(--transition-med);
+    }
+
+    .rail-brand {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      margin-bottom: 6px;
+      cursor: pointer;
+    }
+    .rail-brand-name {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      opacity: 0.85;
+    }
+
+    .rail-fab {
+      width: 56px;
+      height: 56px;
+      border: none;
+      border-radius: var(--fab-radius);
+      background: var(--fab-bg);
+      color: var(--fab-fg);
+      box-shadow: var(--fab-shadow);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      margin: 6px 0 14px;
+      transition: transform var(--transition-fast), box-shadow var(--transition-fast);
+    }
+    .rail-fab:hover { transform: scale(1.06); }
+    .rail-fab:active { transform: scale(0.95); }
+
+    .rail-nav-list {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      gap: 8px;
+      flex: 1;
+    }
+
+    .nav-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      border: none;
+      background: transparent;
+      color: var(--on-surface-variant);
+      cursor: pointer;
+      padding: 6px 4px;
+      font-size: 12px;
+      font-weight: 500;
+      transition: color var(--transition-fast);
+      position: relative;
+    }
+
+    .nav-pill {
+      width: 56px;
+      height: 32px;
+      border-radius: var(--nav-indicator-radius);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background var(--transition-fast), color var(--transition-fast), transform var(--transition-fast);
+    }
+
+    .nav-item.active {
+      color: var(--on-surface);
+      font-weight: 700;
+    }
+
+    .nav-item.active .nav-pill {
+      background: var(--nav-indicator-bg);
+      color: var(--nav-indicator-fg);
+    }
+
+    /* Holo 特有底部高亮指示线 */
+    html[data-era="holo"] .nav-item.active .nav-pill {
+      box-shadow: inset 0 -3px 0 var(--primary);
+    }
+
+    .nav-badge-dot {
+      position: absolute;
+      top: 6px;
+      right: 16px;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--danger);
+    }
+
+    /* 手机端底部导航栏 */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: var(--bottombar-height);
+      background: var(--nav-bg);
+      border-top: 1px solid var(--outline-variant);
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      align-items: center;
+      z-index: 40;
+      padding: 0 4px env(safe-area-inset-bottom, 0);
+      box-shadow: 0 -2px 10px rgba(0,0,0,0.06);
+    }
+
+    .bottom-nav .nav-pill {
+      width: 46px;
+      height: 30px;
+    }
+
+    .bottom-nav .nav-item {
+      font-size: 11px;
+      padding: 6px 2px;
+    }
+
+    .viewport-wrapper.force-phone .bottom-nav {
+      position: absolute;
+    }
+
+    /* 手机端悬浮按钮 (FAB) */
+    .phone-fab {
+      position: fixed;
+      right: 20px;
+      bottom: calc(var(--bottombar-height) + 18px);
+      height: 56px;
+      padding: 0 20px;
+      border-radius: var(--fab-radius);
+      border: none;
+      background: var(--fab-bg);
+      color: var(--fab-fg);
+      box-shadow: var(--fab-shadow);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      z-index: 38;
+      transition: transform var(--transition-fast), box-shadow var(--transition-fast);
+    }
+    .phone-fab:hover { transform: translateY(-2px); }
+    .phone-fab:active { transform: scale(0.95); }
+
+    .viewport-wrapper.force-phone .phone-fab {
+      position: absolute;
+    }
+
+    /* ==========================================================================
+       5. 顶部应用栏 (Android Top App Bar) & 主内容区
+       ========================================================================== */
+    .main-area {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+      padding-bottom: calc(var(--bottombar-height) + 84px);
+    }
+
+    .viewport-wrapper.force-phone .main-area {
+      min-height: auto;
+      height: 100%;
+      overflow-y: auto;
+    }
+
+    .top-app-bar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      height: var(--topbar-height);
+      background: var(--topbar-bg);
+      color: var(--topbar-fg);
+      box-shadow: var(--topbar-shadow);
+      border-bottom: var(--topbar-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 16px;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .app-title-group {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+    .app-title {
+      font-size: 19px;
+      font-weight: 700;
+      line-height: 1.2;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .app-subtitle {
+      font-size: 11px;
+      opacity: 0.78;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .icon-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 999px;
+      border: none;
+      background: transparent;
+      color: inherit;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      position: relative;
+      transition: background var(--transition-fast);
+    }
+    .icon-btn:hover {
+      background: rgba(128, 128, 128, 0.16);
+    }
+
+    .notif-count-badge {
+      position: absolute;
+      top: 5px;
+      right: 5px;
+      min-width: 16px;
+      height: 16px;
+      padding: 0 4px;
+      border-radius: 999px;
+      background: var(--danger);
+      color: #fff;
+      font-size: 10px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .view-container {
+      width: 100%;
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* 平板宽屏自动适配 (>= 840px，符合 Android WindowSizeClass Expanded 标准) */
+    @media (min-width: 840px) {
+      .viewport-wrapper:not(.force-phone) .nav-rail {
+        display: flex;
+      }
+      .viewport-wrapper:not(.force-phone) .bottom-nav,
+      .viewport-wrapper:not(.force-phone) .phone-fab,
+      .viewport-wrapper:not(.force-phone) .mobile-logo-only {
+        display: none;
+      }
+      .viewport-wrapper:not(.force-phone) .main-area {
+        margin-left: var(--rail-width);
+        padding-bottom: 32px;
+      }
+      .viewport-wrapper:not(.force-phone) .view-container {
+        padding: 24px 28px;
+        gap: 20px;
+      }
+      .viewport-wrapper:not(.force-phone) .calendar-master-detail {
+        display: grid;
+        grid-template-columns: minmax(380px, 1.12fr) minmax(320px, 0.88fr);
+        gap: 20px;
+        align-items: start;
+      }
+      .viewport-wrapper:not(.force-phone) .reports-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 20px;
+      }
+      .viewport-wrapper:not(.force-phone) .reports-grid .span-full {
+        grid-column: 1 / -1;
+      }
+      .viewport-wrapper:not(.force-phone) .settings-grid {
+        display: grid;
+        grid-template-columns: 1.1fr 0.9fr;
+        gap: 20px;
+        align-items: start;
+      }
+    }
+
+    /* 强制平板视图模式 */
+    .viewport-wrapper.force-tablet .nav-rail { display: flex; }
+    .viewport-wrapper.force-tablet .bottom-nav,
+    .viewport-wrapper.force-tablet .phone-fab,
+    .viewport-wrapper.force-tablet .mobile-logo-only { display: none; }
+    .viewport-wrapper.force-tablet .main-area {
+      margin-left: var(--rail-width);
+      padding-bottom: 32px;
+    }
+    .viewport-wrapper.force-tablet .calendar-master-detail {
+      display: grid;
+      grid-template-columns: minmax(340px, 1.1fr) minmax(300px, 0.9fr);
+      gap: 20px;
+      align-items: start;
+    }
+    .viewport-wrapper.force-tablet .reports-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 20px;
+    }
+    .viewport-wrapper.force-tablet .reports-grid .span-full {
+      grid-column: 1 / -1;
+    }
+    .viewport-wrapper.force-tablet .settings-grid {
+      display: grid;
+      grid-template-columns: 1.1fr 0.9fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    .calendar-master-detail,
+    .reports-grid,
+    .settings-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* ==========================================================================
+       6. 通用卡片、按钮与标签组件
+       ========================================================================== */
+    .card {
+      background: var(--card-bg);
+      border-radius: var(--card-radius);
+      border: var(--card-border);
+      box-shadow: var(--card-shadow);
+      padding: 18px;
+      transition: background var(--transition-med), border-color var(--transition-med), box-shadow var(--transition-med);
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .card-title {
+      font-size: 16px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 9px 18px;
+      border-radius: var(--btn-radius);
+      border: 1px solid transparent;
+      font-size: 14px;
+      font-weight: 600;
+      text-transform: var(--btn-transform);
+      cursor: pointer;
+      transition: all var(--transition-fast);
+      white-space: nowrap;
+    }
+    .btn:active { transform: scale(0.97); }
+
+    .btn-primary {
+      background: var(--primary);
+      color: var(--on-primary);
+    }
+    .btn-primary:hover { filter: brightness(1.06); }
+
+    .btn-tonal {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+    .btn-tonal:hover { filter: brightness(0.96); }
+
+    .btn-outlined {
+      background: transparent;
+      border-color: var(--outline);
+      color: var(--on-surface);
+    }
+    .btn-outlined:hover {
+      background: var(--surface-variant);
+    }
+
+    .btn-text {
+      background: transparent;
+      color: var(--primary);
+      padding: 7px 12px;
+    }
+    .btn-text:hover {
+      background: color-mix(in srgb, var(--primary) 12%, transparent);
+    }
+
+    .btn-danger {
+      background: var(--danger-container);
+      color: var(--on-danger-container);
+    }
+
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      background: var(--surface-variant);
+      color: var(--on-surface-variant);
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: all var(--transition-fast);
+    }
+    .chip.active {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      border-color: var(--primary);
+    }
+
+    /* ==========================================================================
+       7. 每日阅读挑战横幅 (年轮进度环)
+       ========================================================================== */
+    .challenge-hero {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      flex-wrap: wrap;
+      background: linear-gradient(
+        135deg,
+        color-mix(in srgb, var(--primary-container) 55%, var(--card-bg)),
+        var(--card-bg) 70%
+      );
+    }
+
+    .ring-progress-wrap {
+      position: relative;
+      width: 96px;
+      height: 96px;
+      flex-shrink: 0;
+    }
+
+    .ring-center-text {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+    }
+    .ring-percent {
+      font-size: 20px;
+      font-weight: 800;
+      color: var(--primary);
+      line-height: 1.1;
+    }
+    .ring-label {
+      font-size: 10px;
+      color: var(--on-surface-variant);
+    }
+
+    .challenge-info {
+      flex: 1;
+      min-width: 190px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .challenge-headline {
+      font-size: 17px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .status-pill {
+      font-size: 11px;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-weight: 700;
+      background: var(--secondary-container);
+      color: var(--on-secondary-container);
+    }
+    .status-pill.achieved {
+      background: var(--primary);
+      color: var(--on-primary);
+    }
+
+    .challenge-meta {
+      font-size: 13px;
+      color: var(--on-surface-variant);
+    }
+
+    .challenge-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 4px;
+    }
+
+    /* ==========================================================================
+       8. 日历打卡视图 (心情染色 + 达标星标)
+       ========================================================================== */
+    .cal-controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+
+    .cal-month-title {
+      font-size: 17px;
+      font-weight: 700;
+    }
+
+    .cal-weekdays {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      text-align: center;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--on-surface-variant);
+      margin-bottom: 6px;
+    }
+
+    .cal-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 6px;
+    }
+
+    .cal-day {
+      aspect-ratio: 1 / 1.06;
+      border-radius: calc(var(--card-radius) * 0.55);
+      min-height: 48px;
+      border: 1.5px solid transparent;
+      background: var(--surface-container);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      cursor: pointer;
+      position: relative;
+      transition: transform var(--transition-fast), border-color var(--transition-fast), box-shadow var(--transition-fast);
+      padding: 3px;
+    }
+    .cal-day:hover {
+      transform: translateY(-1px);
+      border-color: var(--outline);
+    }
+    .cal-day.empty {
+      background: transparent;
+      cursor: default;
+      pointer-events: none;
+    }
+    .cal-day.today {
+      border-color: var(--primary);
+      box-shadow: inset 0 0 0 1px var(--primary);
+    }
+    .cal-day.selected {
+      border-color: var(--on-surface);
+      box-shadow: 0 0 0 2px var(--primary);
+      transform: scale(1.03);
+      z-index: 2;
+    }
+
+    .cal-day-num {
+      font-size: 13px;
+      font-weight: 700;
+      line-height: 1;
+      z-index: 1;
+    }
+    .cal-day-mins {
+      font-size: 10px;
+      font-weight: 600;
+      opacity: 0.9;
+      line-height: 1;
+      z-index: 1;
+    }
+
+    .cal-mood-dots {
+      display: flex;
+      gap: 2px;
+      margin-top: 2px;
+    }
+    .cal-mood-dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+    }
+
+    .cal-medal-star {
+      position: absolute;
+      top: 3px;
+      right: 4px;
+      font-size: 10px;
+      line-height: 1;
+    }
+
+    .mood-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 14px;
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px dashed var(--outline-variant);
+      font-size: 12px;
+      color: var(--on-surface-variant);
+    }
+    .mood-legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .mood-swatch {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    /* ==========================================================================
+       9. 选中日期的阅读时间轴与记录卡片
+       ========================================================================== */
+    .day-summary-bar {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+    .mini-stat {
+      flex: 1;
+      min-width: 82px;
+      background: var(--surface-container);
+      border-radius: calc(var(--card-radius) * 0.55);
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .mini-stat-val {
+      font-size: 17px;
+      font-weight: 800;
+      color: var(--primary);
+    }
+    .mini-stat-label {
+      font-size: 11px;
+      color: var(--on-surface-variant);
+    }
+
+    .record-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .record-card {
+      background: var(--surface-container);
+      border-radius: calc(var(--card-radius) * 0.65);
+      padding: 14px;
+      border-left: 5px solid var(--primary);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      transition: transform var(--transition-fast);
+    }
+    .record-card:hover {
+      transform: translateX(2px);
+    }
+
+    .record-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .record-book {
+      font-size: 15px;
+      font-weight: 700;
+      line-height: 1.3;
+    }
+    .record-time-pill {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--surface);
+      color: var(--on-surface-variant);
+      border: 1px solid var(--outline-variant);
+      white-space: nowrap;
+    }
+
+    .record-metrics {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--on-surface-variant);
+      align-items: center;
+    }
+
+    .mood-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      color: #fff;
+    }
+
+    .record-notes {
+      font-size: 13px;
+      color: var(--on-surface);
+      background: var(--surface);
+      padding: 9px 12px;
+      border-radius: calc(var(--input-radius) * 0.8);
+      line-height: 1.55;
+      white-space: pre-wrap;
+    }
+
+    .record-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 6px;
+      margin-top: 2px;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 32px 16px;
+      color: var(--on-surface-variant);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    /* ==========================================================================
+       10. 可翻转 3D 勋章墙 (Badge Wall)
+       ========================================================================== */
+    .tier-guide-strip {
+      display: flex;
+      gap: 10px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+    }
+    .tier-guide-pill {
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 14px;
+      border-radius: calc(var(--card-radius) * 0.6);
+      background: var(--surface-container);
+      border: 1px solid var(--outline-variant);
+      font-size: 12px;
+    }
+
+    .medal-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(235px, 1fr));
+      gap: 18px;
+    }
+
+    .medal-scene {
+      perspective: 1100px;
+      height: 300px;
+      cursor: pointer;
+    }
+
+    .medal-card {
+      width: 100%;
+      height: 100%;
+      position: relative;
+      transform-style: preserve-3d;
+      transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .medal-card.flipped {
+      transform: rotateY(180deg);
+    }
+
+    .medal-face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      border-radius: var(--card-radius);
+      border: var(--card-border);
+      background: var(--card-bg);
+      box-shadow: var(--card-shadow);
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .medal-front {
+      align-items: center;
+      justify-content: space-between;
+      text-align: center;
+      overflow: hidden;
+    }
+
+    .medal-front::before {
+      content: "";
+      position: absolute;
+      inset: -40% -20% auto;
+      height: 140px;
+      background: radial-gradient(circle, var(--medal-glow, rgba(52,105,63,0.18)), transparent 70%);
+      pointer-events: none;
+    }
+
+    .medal-svg-wrap {
+      width: 116px;
+      height: 116px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.16));
+      transition: transform 0.3s ease;
+    }
+    .medal-scene:hover .medal-svg-wrap {
+      transform: scale(1.06) rotate(4deg);
+    }
+
+    .medal-name {
+      font-size: 17px;
+      font-weight: 800;
+      margin-top: 4px;
+    }
+    .medal-tier-desc {
+      font-size: 12px;
+      color: var(--on-surface-variant);
+    }
+
+    .medal-front-footer {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      padding-top: 10px;
+      border-top: 1px dashed var(--outline-variant);
+      color: var(--on-surface-variant);
+    }
+
+    .flip-hint {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 11px;
+      color: var(--primary);
+      font-weight: 600;
+    }
+
+    .medal-back {
+      transform: rotateY(180deg);
+      justify-content: space-between;
+      background: linear-gradient(160deg, var(--surface-container), var(--card-bg));
+    }
+
+    .medal-back-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--outline-variant);
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .medal-back-body {
+      flex: 1;
+      overflow-y: auto;
+      margin: 10px 0;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding-right: 4px;
+    }
+
+    .medal-record-mini {
+      background: var(--surface);
+      border-radius: 10px;
+      padding: 8px 10px;
+      border-left: 3px solid var(--primary);
+      font-size: 12px;
+    }
+    .medal-record-mini strong {
+      display: block;
+      font-size: 13px;
+      margin-bottom: 2px;
+    }
+    .medal-record-mini p {
+      color: var(--on-surface-variant);
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      margin-top: 4px;
+    }
+
+    .medal-back-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-top: 8px;
+      border-top: 1px dashed var(--outline-variant);
+    }
+
+    /* ==========================================================================
+       11. 周报与月报图表统计 (Reports)
+       ========================================================================== */
+    .report-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .segmented-btn {
+      display: inline-flex;
+      background: var(--surface-variant);
+      border-radius: var(--btn-radius);
+      padding: 4px;
+      gap: 4px;
+    }
+    .segmented-btn button {
+      border: none;
+      background: transparent;
+      padding: 7px 16px;
+      border-radius: var(--btn-radius);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      color: var(--on-surface-variant);
+      transition: all var(--transition-fast);
+    }
+    .segmented-btn button.active {
+      background: var(--primary);
+      color: var(--on-primary);
+      box-shadow: 0 1px 4px rgba(0,0,0,0.14);
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 12px;
+    }
+    .kpi-card {
+      background: var(--card-bg);
+      border: var(--card-border);
+      border-radius: var(--card-radius);
+      padding: 16px;
+      box-shadow: var(--card-shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .kpi-value {
+      font-size: 26px;
+      font-weight: 800;
+      color: var(--primary);
+      line-height: 1.15;
+    }
+    .kpi-label {
+      font-size: 12px;
+      color: var(--on-surface-variant);
+    }
+
+    .chart-wrap {
+      width: 100%;
+      overflow-x: auto;
+    }
+
+    .donut-layout {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 24px;
+      flex-wrap: wrap;
+      padding: 8px 0;
+    }
+
+    .donut-legend {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-width: 160px;
+    }
+    .donut-legend-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 13px;
+    }
+
+    .report-insight-box {
+      background: color-mix(in srgb, var(--primary-container) 42%, var(--card-bg));
+      border-left: 4px solid var(--primary);
+      padding: 14px 16px;
+      border-radius: calc(var(--card-radius) * 0.6);
+      font-size: 14px;
+      line-height: 1.7;
+    }
+
+    /* ==========================================================================
+       12. 历代安卓风格选择卡片 (Settings & Themes)
+       ========================================================================== */
+    .era-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+      gap: 12px;
+    }
+
+    .era-option {
+      border: 2px solid var(--outline-variant);
+      border-radius: 16px;
+      padding: 14px;
+      background: var(--surface-container);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      text-align: left;
+      transition: all var(--transition-fast);
+    }
+    .era-option:hover {
+      border-color: var(--primary);
+    }
+    .era-option.active {
+      border-color: var(--primary);
+      background: color-mix(in srgb, var(--primary-container) 45%, var(--surface));
+      box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary) 25%, transparent);
+    }
+
+    .era-preview-bar {
+      height: 40px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 10px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .era-title {
+      font-size: 14px;
+      font-weight: 700;
+    }
+    .era-desc {
+      font-size: 12px;
+      color: var(--on-surface-variant);
+      line-height: 1.4;
+    }
+
+    /* ==========================================================================
+       13. 安卓原生弹窗 (Modal Dialog / Bottom Sheet) & 推送横幅 (Heads-up Notification)
+       ========================================================================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.52);
+      backdrop-filter: blur(2px);
+      z-index: 80;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-backdrop.open {
+      display: flex;
+      animation: fadeIn 180ms ease;
+    }
+
+    .modal-dialog {
+      width: 100%;
+      max-width: 520px;
+      max-height: 90vh;
+      overflow-y: auto;
+      background: var(--surface);
+      color: var(--on-surface);
+      border-radius: var(--card-radius);
+      border: var(--card-border);
+      box-shadow: 0 16px 48px rgba(0, 0, 0, 0.32);
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      animation: slideUp 240ms cubic-bezier(0.2, 0, 0, 1);
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .form-label {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--on-surface-variant);
+    }
+    .form-input, .form-textarea {
+      width: 100%;
+      padding: 11px 13px;
+      border-radius: var(--input-radius);
+      border: 1.5px solid var(--outline-variant);
+      background: var(--surface-container);
+      color: var(--on-surface);
+      font-size: 14px;
+      outline: none;
+      transition: border-color var(--transition-fast);
+    }
+    .form-input:focus, .form-textarea:focus {
+      border-color: var(--primary);
+    }
+    .form-textarea {
+      min-height: 84px;
+      resize: vertical;
+    }
+
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .slot-presets {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .mood-picker {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    .mood-choice {
+      border: 2px solid var(--outline-variant);
+      background: var(--surface-container);
+      border-radius: 12px;
+      padding: 9px 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 600;
+      transition: all var(--transition-fast);
+    }
+    .mood-choice.selected {
+      border-color: var(--choice-color);
+      background: color-mix(in srgb, var(--choice-color) 18%, var(--surface));
+      transform: scale(1.02);
+    }
+
+    /* 安卓顶部达标推送通知 (Heads-Up Push Notification) */
+    .android-push {
+      position: fixed;
+      top: -160px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(94vw, 430px);
+      background: var(--surface);
+      color: var(--on-surface);
+      border-radius: calc(var(--card-radius) * 0.85);
+      border: 1px solid var(--outline-variant);
+      box-shadow: 0 12px 34px rgba(0, 0, 0, 0.28);
+      padding: 14px 16px;
+      z-index: 120;
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+      transition: top 420ms cubic-bezier(0.2, 0.9, 0.2, 1);
+    }
+    .android-push.show {
+      top: 16px;
+    }
+    .push-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .push-body {
+      flex: 1;
+      min-width: 0;
+    }
+    .push-meta {
+      font-size: 11px;
+      color: var(--on-surface-variant);
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 2px;
+    }
+    .push-title {
+      font-size: 14px;
+      font-weight: 700;
+    }
+    .push-msg {
+      font-size: 13px;
+      color: var(--on-surface-variant);
+      margin-top: 2px;
+    }
+    .push-actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 8px;
+    }
+
+    /* Snackbar 轻量提示 */
+    .snackbar {
+      position: fixed;
+      bottom: 92px;
+      left: 50%;
+      transform: translate(-50%, 24px);
+      opacity: 0;
+      pointer-events: none;
+      background: #2B2F2B;
+      color: #F4F7F4;
+      padding: 10px 18px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 500;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.28);
+      z-index: 110;
+      transition: all 240ms ease;
+    }
+    .snackbar.show {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+
+    /* 通知列表项 */
+    .notif-item {
+      padding: 12px;
+      border-radius: 12px;
+      background: var(--surface-container);
+      border-left: 4px solid var(--primary);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    /* 焦点计时器小条 */
+    .timer-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--tertiary-container);
+      color: var(--on-tertiary-container);
+      padding: 10px 14px;
+      border-radius: calc(var(--card-radius) * 0.65);
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    /* ==========================================================================
+       14. 书架与报刊架管理视图 (上层大画幅书架 + 下层阶梯报刊架 + 时间轴索引)
+       ========================================================================== */
+    .shelf-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .shelf-category-bar {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding: 4px 2px 6px;
+      scrollbar-width: thin;
+    }
+
+    .shelf-category-bar .chip {
+      flex-shrink: 0;
+    }
+
+    /* ---------- 上层：实体书架画幅（较大比例，温暖木质/材质层板） ---------- */
+    .bookshelf-section {
+      padding: 20px;
+    }
+
+    .bookshelf-cabinet {
+      border-radius: calc(var(--card-radius) * 0.78);
+      padding: 22px 18px 18px;
+      background: linear-gradient(180deg, #EFE5D6 0%, #E5D6C0 100%);
+      border: 2px solid #CEB89B;
+      box-shadow: inset 0 10px 24px rgba(74, 48, 22, 0.14), 0 4px 12px rgba(0, 0, 0, 0.06);
+      display: flex;
+      flex-direction: column;
+      gap: 26px;
+      min-height: 290px;
+    }
+
+    html[data-theme="dark"] .bookshelf-cabinet {
+      background: linear-gradient(180deg, #27201A 0%, #1F1914 100%);
+      border-color: #463729;
+      box-shadow: inset 0 10px 28px rgba(0, 0, 0, 0.55), 0 4px 14px rgba(0, 0, 0, 0.35);
+    }
+
+    .shelf-tier-wrap {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .shelf-books-row {
+      display: flex;
+      align-items: flex-end;
+      flex-wrap: wrap;
+      gap: 16px 14px;
+      padding: 8px 10px 0;
+      min-height: 196px;
+    }
+
+    .shelf-plank {
+      height: 16px;
+      border-radius: 5px;
+      background: linear-gradient(180deg, #C79E6B 0%, #A87B49 60%, #896034 100%);
+      box-shadow: 0 7px 14px rgba(58, 34, 12, 0.28), inset 0 1px 0 rgba(255, 240, 215, 0.45);
+      position: relative;
+      z-index: 2;
+    }
+
+    html[data-theme="dark"] .shelf-plank {
+      background: linear-gradient(180deg, #5C442E 0%, #463221 65%, #312216 100%);
+      box-shadow: 0 8px 16px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 220, 180, 0.14);
+    }
+
+    /* 书架上的立体实体书 */
+    .book-item {
+      position: relative;
+      width: 112px;
+      height: 168px;
+      border: none;
+      border-radius: 3px 9px 9px 3px;
+      background: linear-gradient(135deg, var(--book-color, #34693F), color-mix(in srgb, var(--book-color, #34693F) 72%, #000000));
+      color: #FFFFFF;
+      padding: 12px 10px 10px 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      text-align: left;
+      cursor: pointer;
+      box-shadow:
+        inset 10px 0 14px -8px rgba(0, 0, 0, 0.45),
+        inset 3px 0 0 rgba(255, 255, 255, 0.2),
+        -3px 4px 10px rgba(0, 0, 0, 0.24),
+        4px 2px 0 #F4EFE6,
+        6px 3px 6px rgba(0, 0, 0, 0.22);
+      transition: transform 240ms cubic-bezier(0.2, 0.85, 0.25, 1), box-shadow 240ms ease;
+      transform-origin: bottom center;
+      animation: shelfPopIn 280ms ease;
+    }
+
+    .book-item:hover {
+      transform: translateY(-10px) scale(1.03);
+      box-shadow:
+        inset 10px 0 14px -8px rgba(0, 0, 0, 0.45),
+        inset 3px 0 0 rgba(255, 255, 255, 0.26),
+        -4px 14px 20px rgba(0, 0, 0, 0.34),
+        4px 2px 0 #F4EFE6,
+        7px 10px 14px rgba(0, 0, 0, 0.26);
+      z-index: 5;
+    }
+
+    .book-spine-groove {
+      position: absolute;
+      left: 8px;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      background: rgba(0, 0, 0, 0.24);
+      box-shadow: 1px 0 0 rgba(255, 255, 255, 0.16);
+    }
+
+    .book-ribbon {
+      position: absolute;
+      top: -2px;
+      right: 12px;
+      width: 14px;
+      height: 22px;
+      background: #F59E0B;
+      clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 76%, 0 100%);
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.25);
+    }
+
+    .book-finished-seal {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      background: rgba(255, 255, 255, 0.92);
+      color: #15803D;
+      font-size: 10px;
+      font-weight: 800;
+      padding: 2px 6px;
+      border-radius: 999px;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+    }
+
+    .book-cat-tag {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 600;
+      padding: 1px 6px;
+      border-radius: 4px;
+      background: rgba(255, 255, 255, 0.2);
+      backdrop-filter: blur(2px);
+      width: fit-content;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .book-title-text {
+      font-size: 13px;
+      font-weight: 800;
+      line-height: 1.3;
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+    }
+
+    .book-author-text {
+      font-size: 10px;
+      opacity: 0.9;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      border-top: 1px solid rgba(255, 255, 255, 0.24);
+      padding-top: 5px;
+    }
+
+    /* ---------- 下层：阶梯式报刊架（杂志与报纸斜插展示） ---------- */
+    .periodical-rack {
+      border-radius: calc(var(--card-radius) * 0.78);
+      padding: 18px 16px 20px;
+      background: linear-gradient(180deg, var(--surface-container) 0%, var(--surface-variant) 100%);
+      border: 1.5px solid var(--outline-variant);
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .rack-tier {
+      position: relative;
+      padding: 8px 10px 18px;
+    }
+
+    .rack-items-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(156px, 1fr));
+      gap: 16px;
+      align-items: end;
+      position: relative;
+      z-index: 1;
+    }
+
+    /* 报刊架金属护栏横杆 */
+    .rack-front-rail {
+      position: relative;
+      margin-top: -12px;
+      height: 10px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, #94A3B8 0%, #64748B 55%, #475569 100%);
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.55);
+      z-index: 3;
+      pointer-events: none;
+    }
+
+    html[data-theme="dark"] .rack-front-rail {
+      background: linear-gradient(180deg, #64748B 0%, #334155 60%, #1E293B 100%);
+      box-shadow: 0 5px 12px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+    }
+
+    .periodical-card {
+      position: relative;
+      height: 158px;
+      border-radius: 6px 6px 2px 2px;
+      border: 1px solid var(--outline-variant);
+      background: #FCFBF7;
+      color: #1F2421;
+      padding: 0;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      text-align: left;
+      cursor: pointer;
+      box-shadow: 0 5px 12px rgba(0, 0, 0, 0.14);
+      transform: perspective(500px) rotateX(6deg);
+      transform-origin: bottom center;
+      transition: transform 240ms cubic-bezier(0.2, 0.85, 0.25, 1), box-shadow 240ms ease;
+      animation: shelfPopIn 280ms ease;
+    }
+
+    html[data-theme="dark"] .periodical-card {
+      background: #23272A;
+      color: #EAECEF;
+      border-color: #3D444B;
+    }
+
+    .periodical-card:hover {
+      transform: perspective(500px) rotateX(0deg) translateY(-10px) scale(1.03);
+      box-shadow: 0 14px 24px rgba(0, 0, 0, 0.25);
+      z-index: 5;
+    }
+
+    .periodical-masthead {
+      padding: 6px 10px;
+      background: var(--paper-color, #1E40AF);
+      color: #FFFFFF;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+    }
+
+    .periodical-body {
+      flex: 1;
+      padding: 9px 10px 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .periodical-name {
+      font-size: 14px;
+      font-weight: 800;
+      line-height: 1.25;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .periodical-lines {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      opacity: 0.35;
+    }
+    .periodical-lines span {
+      height: 3px;
+      border-radius: 2px;
+      background: currentColor;
+    }
+
+    .periodical-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 10px;
+      color: var(--on-surface-variant);
+      gap: 6px;
+    }
+
+    /* ---------- 作品详情与时间轴索引 (何时何地读完) ---------- */
+    .completion-banner {
+      padding: 12px 14px;
+      border-radius: calc(var(--card-radius) * 0.6);
+      background: color-mix(in srgb, var(--primary-container) 55%, var(--surface));
+      border-left: 4px solid var(--primary);
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    .timeline-list {
+      position: relative;
+      padding-left: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      max-height: 44vh;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    .timeline-list::before {
+      content: "";
+      position: absolute;
+      left: 7px;
+      top: 8px;
+      bottom: 8px;
+      width: 2px;
+      background: var(--outline-variant);
+    }
+
+    .timeline-node {
+      position: relative;
+      background: var(--surface-container);
+      border-radius: 14px;
+      padding: 12px 14px;
+      border: 1px solid var(--outline-variant);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .timeline-dot {
+      position: absolute;
+      left: -20px;
+      top: 16px;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--primary);
+      border: 2px solid var(--surface);
+      box-shadow: 0 0 0 2px var(--primary);
+    }
+
+    .timeline-node.finished-node {
+      border-color: var(--primary);
+      background: color-mix(in srgb, var(--primary-container) 32%, var(--surface-container));
+    }
+
+    .location-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      background: var(--secondary-container);
+      color: var(--on-secondary-container);
+    }
+
+    .color-swatch-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .color-swatch-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      border: 3px solid transparent;
+      cursor: pointer;
+      transition: transform var(--transition-fast);
+    }
+    .color-swatch-btn.selected {
+      border-color: var(--on-surface);
+      transform: scale(1.14);
+    }
+
+    @keyframes shelfPopIn {
+      from { opacity: 0; transform: translateY(10px) scale(0.95); }
+      to { opacity: 1; }
+    }
+
+    @media (max-width: 520px) {
+      .book-item {
+        width: 98px;
+        height: 152px;
+        padding: 10px 8px 9px 14px;
+      }
+      .rack-items-row {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 12px;
+      }
+    }
+
+    .hidden { display: none !important; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(18px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+  </style>
+</head>
+<body>
+  <!-- 安卓顶部 Heads-up 达标推送通知横幅 -->
+  <div id="androidPush" class="android-push" role="alert" aria-live="polite">
+    <div class="push-icon" id="pushIconWrap"></div>
+    <div class="push-body">
+      <div class="push-meta">
+        <span>阅年轮 · 阅读挑战达成</span>
+        <span>刚刚</span>
+      </div>
+      <div class="push-title" id="pushTitle">今日阅读目标已达成！</div>
+      <div class="push-msg" id="pushMsg">恭喜获得一枚全新的阅读年轮勋章。</div>
+      <div class="push-actions">
+        <button class="btn btn-text" style="padding:4px 8px;font-size:12px;" id="pushViewMedalBtn">查看勋章墙</button>
+        <button class="btn btn-text" style="padding:4px 8px;font-size:12px;color:var(--on-surface-variant);" id="pushDismissBtn">知道了</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 底部 Snackbar -->
+  <div id="snackbar" class="snackbar"></div>
+
+  <!-- 视口自适应容器 -->
+  <div id="viewportWrapper" class="viewport-wrapper">
+    <div class="app-shell">
+      <!-- 平板端左侧导航栏 (Navigation Rail) -->
+      <aside class="nav-rail" aria-label="主导航">
+        <div class="rail-brand" onclick="switchTab('calendar')" title="阅年轮">
+          <svg width="38" height="38" viewBox="0 0 48 48" fill="none">
+            <circle cx="24" cy="24" r="21" stroke="var(--primary)" stroke-width="2.5" opacity="0.28"/>
+            <circle cx="24" cy="24" r="15.5" stroke="var(--primary)" stroke-width="2.5" stroke-dasharray="68 18" opacity="0.62"/>
+            <circle cx="24" cy="24" r="10" stroke="var(--primary)" stroke-width="2.8" stroke-dasharray="48 10"/>
+            <circle cx="24" cy="24" r="4" fill="var(--primary)"/>
+          </svg>
+          <span class="rail-brand-name">阅年轮</span>
+        </div>
+
+        <button class="rail-fab" onclick="openRecordModal()" title="添加阅读记录" aria-label="添加阅读记录">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+            <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+          </svg>
+        </button>
+
+        <nav class="rail-nav-list">
+          <button class="nav-item active" data-tab="calendar" onclick="switchTab('calendar')">
+            <span class="nav-pill">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="4" width="18" height="18" rx="3"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
+              </svg>
+            </span>
+            <span>日历</span>
+          </button>
+          <button class="nav-item" data-tab="bookshelf" onclick="switchTab('bookshelf')">
+            <span class="nav-pill">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><line x1="9" y1="7" x2="16" y2="7"/><line x1="9" y1="11" x2="14" y2="11"/>
+              </svg>
+            </span>
+            <span>书架</span>
+          </button>
+          <button class="nav-item" data-tab="medals" onclick="switchTab('medals')">
+            <span class="nav-pill">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="9" r="6"/><path d="M8.5 14.5L7 22l5-2.5L17 22l-1.5-7.5"/>
+              </svg>
+            </span>
+            <span>勋章墙</span>
+          </button>
+          <button class="nav-item" data-tab="reports" onclick="switchTab('reports')">
+            <span class="nav-pill">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/>
+              </svg>
+            </span>
+            <span>报告</span>
+          </button>
+          <button class="nav-item" data-tab="settings" onclick="switchTab('settings')">
+            <span class="nav-pill">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+              </svg>
+            </span>
+            <span>外观</span>
+          </button>
+        </nav>
+
+        <button class="icon-btn" onclick="toggleThemeQuick()" title="切换深色/浅色模式" aria-label="切换深色模式" style="color:var(--on-surface);">
+          <span id="railThemeIcon"></span>
+        </button>
+      </aside>
+
+      <!-- 主内容区域 -->
+      <div class="main-area">
+        <!-- 安卓顶部应用栏 -->
+        <header class="top-app-bar">
+          <div class="topbar-left">
+            <svg class="mobile-logo-only" width="32" height="32" viewBox="0 0 48 48" fill="none">
+              <circle cx="24" cy="24" r="20" stroke="currentColor" stroke-width="2.6" opacity="0.35"/>
+              <circle cx="24" cy="24" r="14" stroke="currentColor" stroke-width="2.6" stroke-dasharray="58 14" opacity="0.72"/>
+              <circle cx="24" cy="24" r="8" stroke="currentColor" stroke-width="2.8"/>
+              <circle cx="24" cy="24" r="3" fill="currentColor"/>
+            </svg>
+            <div class="app-title-group">
+              <div class="app-title" id="topbarTitle">阅年轮</div>
+              <div class="app-subtitle" id="topbarSubtitle">一页一圈，刻录阅读时光</div>
+            </div>
+          </div>
+
+          <div class="topbar-actions">
+            <button class="icon-btn" onclick="cycleLayoutMode()" id="layoutToggleBtn" title="切换窗口视图：自动 / 手机 / 平板">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="2" y="4" width="14" height="16" rx="2"/><rect x="16" y="8" width="6" height="12" rx="1"/>
+              </svg>
+            </button>
+            <button class="icon-btn" onclick="openNotificationCenter()" title="推送消息中心" aria-label="消息中心">
+              <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+              </svg>
+              <span id="notifBadge" class="notif-count-badge hidden">0</span>
+            </button>
+            <button class="icon-btn" onclick="toggleThemeQuick()" title="切换深色/浅色模式" aria-label="切换深色模式">
+              <span id="topbarThemeIcon"></span>
+            </button>
+          </div>
+        </header>
+
+        <!-- 页面主体视图 -->
+        <main class="view-container">
+          <!-- 专注阅读计时运行提示条 -->
+          <div id="liveTimerBanner" class="timer-banner hidden">
+            <div style="display:flex;align-items:center;gap:8px;">
+              <span>⏳ 正在专注阅读中：</span>
+              <span id="liveTimerDisplay" style="font-variant-numeric:tabular-nums;font-size:16px;">00:00</span>
+            </div>
+            <div style="display:flex;gap:6px;">
+              <button class="btn btn-primary" style="padding:5px 12px;font-size:12px;" onclick="finishReadingTimer()">结束并记录</button>
+              <button class="btn btn-text" style="padding:5px 8px;font-size:12px;" onclick="cancelReadingTimer()">取消</button>
+            </div>
+          </div>
+
+          <!-- ==================== TAB 1: 日历打卡 ==================== -->
+          <section id="tab-calendar" class="tab-view">
+            <!-- 每日阅读挑战进度卡 -->
+            <div class="card challenge-hero" style="margin-bottom:16px;">
+              <div class="ring-progress-wrap">
+                <svg width="96" height="96" viewBox="0 0 96 96">
+                  <!-- 外圈年轮装饰 -->
+                  <circle cx="48" cy="48" r="44" fill="none" stroke="var(--outline-variant)" stroke-width="1.5" stroke-dasharray="4 4" opacity="0.65"/>
+                  <circle cx="48" cy="48" r="37" fill="none" stroke="var(--surface-variant)" stroke-width="8"/>
+                  <circle id="todayRingArc" cx="48" cy="48" r="37" fill="none" stroke="var(--primary)" stroke-width="8" stroke-linecap="round"
+                          stroke-dasharray="232.48" stroke-dashoffset="232.48" transform="rotate(-90 48 48)"
+                          style="transition: stroke-dashoffset 600ms cubic-bezier(0.2, 0.8, 0.2, 1);"/>
+                  <circle cx="48" cy="48" r="28" fill="none" stroke="var(--primary)" stroke-width="1.2" opacity="0.28"/>
+                </svg>
+                <div class="ring-center-text">
+                  <span class="ring-percent" id="todayPercentText">0%</span>
+                  <span class="ring-label">今日年轮</span>
+                </div>
+              </div>
+
+              <div class="challenge-info">
+                <div class="challenge-headline">
+                  <span id="challengeHeadlineText">今日阅读挑战</span>
+                  <span id="challengeStatusPill" class="status-pill">进行中</span>
+                </div>
+                <div class="challenge-meta" id="challengeMetaText">今日已读 0 分钟 / 目标 30 分钟</div>
+                <div class="challenge-actions">
+                  <button class="btn btn-primary" onclick="openRecordModal(getTodayStr())">
+                    <span>＋ 打卡记录</span>
+                  </button>
+                  <button class="btn btn-tonal" id="startTimerBtn" onclick="startReadingTimer()">
+                    <span>⏱ 开始计时阅读</span>
+                  </button>
+                  <button class="btn btn-outlined" onclick="openGoalModal()">
+                    <span>🎯 调整目标</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- 平板双栏 / 手机单栏主从结构 -->
+            <div class="calendar-master-detail">
+              <!-- 左栏：月历打卡面板 -->
+              <div class="card">
+                <div class="cal-controls">
+                  <button class="icon-btn" onclick="shiftCalendarMonth(-1)" aria-label="上个月">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><polyline points="15 18 9 12 15 6"/></svg>
+                  </button>
+                  <div style="display:flex;align-items:center;gap:8px;">
+                    <span class="cal-month-title" id="calMonthTitle">2026年12月</span>
+                    <button class="chip" onclick="jumpToToday()">回到今天</button>
+                  </div>
+                  <button class="icon-btn" onclick="shiftCalendarMonth(1)" aria-label="下个月">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><polyline points="9 18 15 12 9 6"/></svg>
+                  </button>
+                </div>
+
+                <div class="cal-weekdays">
+                  <span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span>
+                </div>
+                <div class="cal-grid" id="calendarGrid"></div>
+
+                <!-- 心情色彩图例 -->
+                <div class="mood-legend" id="moodLegend"></div>
+              </div>
+
+              <!-- 右栏：选中日期的时间段与阅读记录 -->
+              <div class="card">
+                <div class="card-header">
+                  <div>
+                    <div class="card-title" id="selectedDateHeading">2026年12月5日</div>
+                    <div style="font-size:12px;color:var(--on-surface-variant);" id="selectedDateSub">点击日期可切换并管理当日阅读时段</div>
+                  </div>
+                  <button class="btn btn-tonal" style="padding:7px 13px;font-size:13px;" onclick="openRecordModal(state.selectedDate)">＋ 记一笔</button>
+                </div>
+
+                <div class="day-summary-bar" id="selectedDaySummary"></div>
+                <div class="record-list" id="selectedDayRecords"></div>
+              </div>
+            </div>
+          </section>
+
+          <!-- ==================== TAB 1.5: 书架与报刊架管理 ==================== -->
+          <section id="tab-bookshelf" class="tab-view hidden">
+            <!-- 顶部工具栏与多类别筛选 -->
+            <div class="card" style="margin-bottom:16px;">
+              <div class="shelf-toolbar" style="margin-bottom:10px;">
+                <div>
+                  <div class="card-title">📚 书架与报刊架</div>
+                  <div style="font-size:12px;color:var(--on-surface-variant);">上方书架陈列在读与藏书，下方报刊架展示订阅期刊与报纸；点击任意作品即可按时间顺序索引阅读足迹</div>
+                </div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                  <button class="btn btn-primary" onclick="openShelfModal('book')">＋ 加入书籍</button>
+                  <button class="btn btn-tonal" onclick="openShelfModal('periodical')">＋ 加入报刊</button>
+                </div>
+              </div>
+
+              <!-- 类别筛选条 -->
+              <div class="shelf-category-bar" id="shelfCategoryBar"></div>
+            </div>
+
+            <!-- 上层：大画幅实体书架（书籍） -->
+            <div class="card bookshelf-section" style="margin-bottom:18px;">
+              <div class="card-header" style="margin-bottom:12px;">
+                <div>
+                  <div class="card-title">🪵 我的书架 <span id="booksCountBadge" class="status-pill" style="margin-left:4px;">0 本</span></div>
+                  <div style="font-size:12px;color:var(--on-surface-variant);">丝带标记为「在读」，绿色印章为「已读完」 · 点击书籍索引何时何地阅读</div>
+                </div>
+                <button class="btn btn-text" onclick="openShelfModal('book')">＋ 摆上新书</button>
+              </div>
+              <div class="bookshelf-cabinet" id="bookshelfCabinet"></div>
+            </div>
+
+            <!-- 下层：阶梯报刊架（报纸与期刊） -->
+            <div class="card">
+              <div class="card-header" style="margin-bottom:12px;">
+                <div>
+                  <div class="card-title">📰 报刊架 <span id="periodicalsCountBadge" class="status-pill" style="margin-left:4px;">0 份</span></div>
+                  <div style="font-size:12px;color:var(--on-surface-variant);">按报社抬头与刊期陈列 · 点击报刊查看按时间顺序记录的阅读轨迹</div>
+                </div>
+                <button class="btn btn-text" onclick="openShelfModal('periodical')">＋ 上架新报刊</button>
+              </div>
+              <div class="periodical-rack" id="periodicalRack"></div>
+            </div>
+          </section>
+
+          <!-- ==================== TAB 2: 勋章墙 (可3D翻转) ==================== -->
+          <section id="tab-medals" class="tab-view hidden">
+            <div class="card" style="margin-bottom:16px;">
+              <div class="card-header" style="margin-bottom:10px;">
+                <div>
+                  <div class="card-title">🏅 阅读年轮勋章墙</div>
+                  <div style="font-size:12px;color:var(--on-surface-variant);">每日达成阅读目标即可点亮对应时长等级的年轮勋章；点击任意勋章可翻转至背面查看当日阅读记录</div>
+                </div>
+                <span class="status-pill achieved" id="medalCountPill">已获 0 枚</span>
+              </div>
+
+              <!-- 时长等级说明条 -->
+              <div class="tier-guide-strip" id="tierGuideStrip"></div>
+            </div>
+
+            <!-- 筛选标签 -->
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;" id="medalFilterBar"></div>
+
+            <!-- 3D 勋章网格 -->
+            <div class="medal-grid" id="medalGrid"></div>
+          </section>
+
+          <!-- ==================== TAB 3: 周报与月报 ==================== -->
+          <section id="tab-reports" class="tab-view hidden">
+            <div class="card" style="margin-bottom:16px;">
+              <div class="report-toolbar">
+                <div class="segmented-btn" role="tablist">
+                  <button id="repBtnWeek" class="active" onclick="setReportPeriod('week')">每周总结</button>
+                  <button id="repBtnMonth" onclick="setReportPeriod('month')">每月总结</button>
+                </div>
+
+                <div style="display:flex;align-items:center;gap:8px;">
+                  <button class="icon-btn" onclick="shiftReportOffset(-1)" aria-label="上一周期">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><polyline points="15 18 9 12 15 6"/></svg>
+                  </button>
+                  <span id="reportRangeLabel" style="font-weight:700;font-size:15px;min-width:150px;text-align:center;">本周</span>
+                  <button class="icon-btn" onclick="shiftReportOffset(1)" aria-label="下一周期">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><polyline points="9 18 15 12 9 6"/></svg>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- KPI 指标卡 -->
+            <div class="kpi-grid" id="reportKpiGrid" style="margin-bottom:16px;"></div>
+
+            <!-- 自动生成的年轮阅读小结 -->
+            <div class="card" style="margin-bottom:16px;">
+              <div class="card-title" style="margin-bottom:10px;">🌿 自动阅读年轮总结</div>
+              <div class="report-insight-box" id="reportInsightBox"></div>
+            </div>
+
+            <!-- 图表网格 -->
+            <div class="reports-grid">
+              <div class="card span-full">
+                <div class="card-header">
+                  <div class="card-title">📊 阅读时长分布（虚线为每日挑战目标）</div>
+                  <span style="font-size:12px;color:var(--on-surface-variant);" id="barChartSub">单位：分钟</span>
+                </div>
+                <div class="chart-wrap" id="durationBarChart"></div>
+              </div>
+
+              <div class="card">
+                <div class="card-header">
+                  <div class="card-title">🎨 阅读心情色彩占比</div>
+                </div>
+                <div id="moodDonutChart"></div>
+              </div>
+
+              <div class="card">
+                <div class="card-header">
+                  <div class="card-title">📈 阅读页数成长曲线</div>
+                </div>
+                <div class="chart-wrap" id="pagesLineChart"></div>
+              </div>
+            </div>
+          </section>
+
+          <!-- ==================== TAB 4: 历代外观与偏好设置 ==================== -->
+          <section id="tab-settings" class="tab-view hidden">
+            <div class="settings-grid">
+              <!-- 历代原生安卓设计风格 -->
+              <div class="card">
+                <div class="card-header">
+                  <div>
+                    <div class="card-title">🤖 历代原生安卓外观风格</div>
+                    <div style="font-size:12px;color:var(--on-surface-variant);">自由切换从经典 Gingerbread、Holo 到 Material You 的原生视觉语言</div>
+                  </div>
+                </div>
+                <div class="era-grid" id="eraGrid"></div>
+              </div>
+
+              <!-- 深色模式、屏幕适配与挑战目标 -->
+              <div style="display:flex;flex-direction:column;gap:16px;">
+                <div class="card">
+                  <div class="card-title" style="margin-bottom:12px;">🌗 色彩主题（深色模式适配）</div>
+                  <div class="segmented-btn" style="width:100%;display:grid;grid-template-columns:repeat(3,1fr);">
+                    <button id="themeBtnSystem" onclick="setThemePreference('system')">跟随系统</button>
+                    <button id="themeBtnLight" onclick="setThemePreference('light')">浅色模式</button>
+                    <button id="themeBtnDark" onclick="setThemePreference('dark')">深色模式</button>
+                  </div>
+                </div>
+
+                <div class="card">
+                  <div class="card-title" style="margin-bottom:6px;">📱 窗口大小与视图模式</div>
+                  <div style="font-size:12px;color:var(--on-surface-variant);margin-bottom:12px;">
+                    默认根据窗口宽度自动在“手机单栏底栏”与“平板双栏侧边栏”间切换（分界线 840dp），也可在此手动预览：
+                  </div>
+                  <div class="segmented-btn" style="width:100%;display:grid;grid-template-columns:repeat(3,1fr);">
+                    <button id="layoutBtnAuto" onclick="setLayoutMode('auto')">自动适配</button>
+                    <button id="layoutBtnPhone" onclick="setLayoutMode('phone')">手机视图</button>
+                    <button id="layoutBtnTablet" onclick="setLayoutMode('tablet')">平板视图</button>
+                  </div>
+                </div>
+
+                <div class="card">
+                  <div class="card-title" style="margin-bottom:10px;">🎯 阅读挑战与推送设置</div>
+                  <div class="form-group" style="margin-bottom:12px;">
+                    <label class="form-label">每日阅读时间挑战目标：<strong id="settingGoalLabel" style="color:var(--primary);">30 分钟</strong></label>
+                    <input type="range" min="10" max="180" step="5" id="settingGoalRange" oninput="updateGoalSlider(this.value)" style="width:100%;accent-color:var(--primary);"/>
+                    <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--on-surface-variant);">
+                      <span>10分钟</span><span>30分钟</span><span>60分钟</span><span>120分钟</span><span>180分钟</span>
+                    </div>
+                  </div>
+                  <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                    <button class="btn btn-tonal" onclick="requestSystemNotificationPermission()">🔔 开启系统级通知权限</button>
+                    <button class="btn btn-outlined" onclick="testPushNotification()">测试达标推送</button>
+                  </div>
+                </div>
+
+                <div class="card">
+                  <div class="card-title" style="margin-bottom:8px;">💾 数据管理</div>
+                  <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                    <button class="btn btn-outlined" onclick="exportUserData()">导出 JSON 备份</button>
+                    <button class="btn btn-danger" onclick="openConfirmResetModal()">重置示例数据</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+        </main>
+      </div>
+
+      <!-- 手机端悬浮新增按钮 (FAB) -->
+      <button class="phone-fab" onclick="openRecordModal()" aria-label="记一笔阅读">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round">
+          <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+        </svg>
+        <span>记一笔</span>
+      </button>
+
+      <!-- 手机端底部导航栏 -->
+      <nav class="bottom-nav" aria-label="底部导航">
+        <button class="nav-item active" data-tab="calendar" onclick="switchTab('calendar')">
+          <span class="nav-pill">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="4" width="18" height="18" rx="3"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
+            </svg>
+          </span>
+          <span>日历</span>
+        </button>
+        <button class="nav-item" data-tab="bookshelf" onclick="switchTab('bookshelf')">
+          <span class="nav-pill">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><line x1="9" y1="7" x2="16" y2="7"/><line x1="9" y1="11" x2="14" y2="11"/>
+            </svg>
+          </span>
+          <span>书架</span>
+        </button>
+        <button class="nav-item" data-tab="medals" onclick="switchTab('medals')">
+          <span class="nav-pill">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="9" r="6"/><path d="M8.5 14.5L7 22l5-2.5L17 22l-1.5-7.5"/>
+            </svg>
+          </span>
+          <span>勋章</span>
+        </button>
+        <button class="nav-item" data-tab="reports" onclick="switchTab('reports')">
+          <span class="nav-pill">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/>
+            </svg>
+          </span>
+          <span>报告</span>
+        </button>
+        <button class="nav-item" data-tab="settings" onclick="switchTab('settings')">
+          <span class="nav-pill">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+            </svg>
+          </span>
+          <span>外观</span>
+        </button>
+      </nav>
+    </div>
+  </div>
+
+  <!-- ==================== 弹窗 1: 添加 / 编辑阅读记录 ==================== -->
+  <div id="recordModal" class="modal-backdrop" onclick="handleBackdropClick(event, 'recordModal')">
+    <div class="modal-dialog">
+      <div class="card-header" style="margin-bottom:0;">
+        <div class="card-title" id="recordModalTitle">📖 添加阅读记录</div>
+        <button class="icon-btn" onclick="closeModal('recordModal')" aria-label="关闭">✕</button>
+      </div>
+
+      <form id="recordForm" onsubmit="saveReadingRecord(event)" style="display:flex;flex-direction:column;gap:14px;">
+        <input type="hidden" id="recId" />
+        <input type="hidden" id="recShelfItemId" />
+
+        <div class="form-group">
+          <label class="form-label" for="recBook">1. 书目 / 报刊名称 *</label>
+          <input class="form-input" id="recBook" list="shelfBookSuggestions" type="text" placeholder="例如：《瓦尔登湖》或《三联生活周刊》" required maxlength="60" />
+          <datalist id="shelfBookSuggestions"></datalist>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="recDate">阅读日期 *</label>
+            <input class="form-input" id="recDate" type="date" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="recLocation">📍 阅读地点（可选）</label>
+            <input class="form-input" id="recLocation" type="text" placeholder="如：诚品书店、书房" maxlength="40" />
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="recPages">2. 阅读页数 (页) *</label>
+            <input class="form-input" id="recPages" type="number" min="1" max="2000" value="25" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="recDuration">3. 阅读时长 (分钟) *</label>
+            <input class="form-input" id="recDuration" type="number" min="1" max="1440" value="35" oninput="syncEndTimeFromDuration()" required />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">5. 阅读心情（对应日历色彩显示）</label>
+          <div class="mood-picker" id="moodPicker"></div>
+          <input type="hidden" id="recMood" value="serene" />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="recNotes">4. 阅读感想</label>
+          <textarea class="form-textarea" id="recNotes" placeholder="写下此刻打动你的句子、思考或灵感..."></textarea>
+        </div>
+
+        <label style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;cursor:pointer;color:var(--primary);">
+          <input type="checkbox" id="recFinished" style="width:17px;height:17px;accent-color:var(--primary);" />
+          <span>🎉 本次已读完该作品（将在书架时间轴中标记读完时刻与地点）</span>
+        </label>
+
+        <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:4px;">
+          <button type="button" class="btn btn-text" onclick="closeModal('recordModal')">取消</button>
+          <button type="submit" class="btn btn-primary">保存打卡记录</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== 弹窗 2: 调整每日挑战目标 ==================== -->
+  <div id="goalModal" class="modal-backdrop" onclick="handleBackdropClick(event, 'goalModal')">
+    <div class="modal-dialog" style="max-width:400px;">
+      <div class="card-header" style="margin-bottom:0;">
+        <div class="card-title">🎯 设置每日阅读时间挑战</div>
+        <button class="icon-btn" onclick="closeModal('goalModal')" aria-label="关闭">✕</button>
+      </div>
+      <div style="font-size:13px;color:var(--on-surface-variant);">
+        每日阅读累计达到此目标后，将自动推送祝贺消息并授予对应时长等级的年轮勋章。
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;" id="quickGoalChips"></div>
+      <div class="form-group">
+        <label class="form-label" for="modalGoalInput">自定义每日目标（分钟）</label>
+        <input class="form-input" id="modalGoalInput" type="number" min="5" max="360" value="30" />
+      </div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;">
+        <button class="btn btn-text" onclick="closeModal('goalModal')">取消</button>
+        <button class="btn btn-primary" onclick="saveGoalFromModal()">确认保存</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 弹窗 3: 推送消息通知中心 ==================== -->
+  <div id="notifModal" class="modal-backdrop" onclick="handleBackdropClick(event, 'notifModal')">
+    <div class="modal-dialog" style="max-width:460px;">
+      <div class="card-header" style="margin-bottom:0;">
+        <div class="card-title">🔔 达标推送消息记录</div>
+        <button class="icon-btn" onclick="closeModal('notifModal')" aria-label="关闭">✕</button>
+      </div>
+      <div id="notifList" style="display:flex;flex-direction:column;gap:10px;max-height:55vh;overflow-y:auto;"></div>
+      <div style="display:flex;justify-content:space-between;">
+        <button class="btn btn-text" onclick="clearNotifications()">清空消息</button>
+        <button class="btn btn-primary" onclick="closeModal('notifModal')">关闭</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 弹窗 4: 通用确认对话框 (绝不使用 alert/confirm) ==================== -->
+  <div id="confirmModal" class="modal-backdrop" onclick="handleBackdropClick(event, 'confirmModal')">
+    <div class="modal-dialog" style="max-width:380px;">
+      <div class="card-title" id="confirmTitle">确认操作</div>
+      <div style="font-size:14px;color:var(--on-surface-variant);" id="confirmMessage">确定要执行此操作吗？</div>
+      <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:6px;">
+        <button class="btn btn-text" onclick="closeModal('confirmModal')">取消</button>
+        <button class="btn btn-danger" id="confirmOkBtn">确认</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 弹窗 5: 添加 / 编辑书架或报刊架内容 ==================== -->
+  <div id="shelfModal" class="modal-backdrop" onclick="handleBackdropClick(event, 'shelfModal')">
+    <div class="modal-dialog">
+      <div class="card-header" style="margin-bottom:0;">
+        <div class="card-title" id="shelfModalTitle">📚 加入书架</div>
+        <button class="icon-btn" onclick="closeModal('shelfModal')" aria-label="关闭">✕</button>
+      </div>
+
+      <form id="shelfForm" onsubmit="saveShelfItem(event)" style="display:flex;flex-direction:column;gap:14px;">
+        <input type="hidden" id="shelfEditId" />
+
+        <!-- 切换书籍或报刊 -->
+        <div class="segmented-btn" style="width:100%;display:grid;grid-template-columns:1fr 1fr;">
+          <button type="button" id="shelfTypeBookBtn" class="active" onclick="setShelfFormType('book')">📚 书籍（放上书架）</button>
+          <button type="button" id="shelfTypePaperBtn" onclick="setShelfFormType('periodical')">📰 报刊（放上报刊架）</button>
+        </div>
+        <input type="hidden" id="shelfItemType" value="book" />
+
+        <!-- 书籍专属字段：名称 + 作者 -->
+        <div id="bookFieldsWrap" style="display:flex;flex-direction:column;gap:12px;">
+          <div class="form-group">
+            <label class="form-label" for="shelfBookTitle">书籍名称 *</label>
+            <input class="form-input" id="shelfBookTitle" type="text" placeholder="例如：《小王子》或《百年孤独》" maxlength="60" />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="shelfBookAuthor">作者 *</label>
+            <input class="form-input" id="shelfBookAuthor" type="text" placeholder="例如：圣埃克苏佩里" maxlength="40" />
+          </div>
+        </div>
+
+        <!-- 报刊专属字段：报社名称 + 报刊名字 + 发行时间 -->
+        <div id="periodicalFieldsWrap" class="hidden" style="display:flex;flex-direction:column;gap:12px;">
+          <div class="form-group">
+            <label class="form-label" for="shelfPaperPublisher">报社 / 出版机构名称 *</label>
+            <input class="form-input" id="shelfPaperPublisher" type="text" placeholder="例如：三联书店、联合报系、科学人杂志社" maxlength="50" />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="shelfPaperName">报刊名字 *</label>
+            <input class="form-input" id="shelfPaperName" type="text" placeholder="例如：《三联生活周刊》或《联合报·副刊》" maxlength="60" />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="shelfPaperTime">发行时间 / 刊期 *</label>
+            <input class="form-input" id="shelfPaperTime" type="text" placeholder="例如：2026年12月第48期 或 2026-12-06" maxlength="40" />
+          </div>
+        </div>
+
+        <!-- 类别选择（支持多类别及自定义输入） -->
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="shelfCategorySelect">所属类别 *</label>
+            <select class="form-input" id="shelfCategorySelect" onchange="toggleCustomCategoryInput()"></select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="shelfStatusSelect">阅读状态</label>
+            <select class="form-input" id="shelfStatusSelect">
+              <option value="reading">🔖 正在读</option>
+              <option value="finished">✅ 已读完</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="customCategoryWrap" class="form-group hidden">
+          <label class="form-label" for="shelfCustomCategory">输入自定义类别名称</label>
+          <input class="form-input" id="shelfCustomCategory" type="text" placeholder="例如：建筑美学、诗歌、外文原版" maxlength="20" />
+        </div>
+
+        <!-- 封面/抬头配色 -->
+        <div class="form-group">
+          <label class="form-label">装帧 / 报头色彩</label>
+          <div class="color-swatch-row" id="shelfColorPicker"></div>
+          <input type="hidden" id="shelfColorVal" value="#34693F" />
+        </div>
+
+        <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:4px;">
+          <button type="button" class="btn btn-text" onclick="closeModal('shelfModal')">取消</button>
+          <button type="submit" class="btn btn-primary" id="shelfSubmitBtn">放入书架</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== 弹窗 6: 书架/报刊作品详情与时间顺序阅读索引 ==================== -->
+  <div id="shelfDetailModal" class="modal-backdrop" onclick="handleBackdropClick(event, 'shelfDetailModal')">
+    <div class="modal-dialog" style="max-width:560px;">
+      <div class="card-header" style="margin-bottom:0;">
+        <div style="min-width:0;">
+          <div class="card-title" id="detailItemTitle">作品名称</div>
+          <div style="font-size:12px;color:var(--on-surface-variant);" id="detailItemSub">作者 / 报社信息</div>
+        </div>
+        <button class="icon-btn" onclick="closeModal('shelfDetailModal')" aria-label="关闭">✕</button>
+      </div>
+
+      <!-- 读完里程碑摘要（展示何时何地读完） -->
+      <div id="detailCompletionBanner" class="completion-banner"></div>
+
+      <!-- 快捷操作栏 -->
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="btn btn-primary" style="padding:7px 14px;font-size:13px;" onclick="logReadingForCurrentShelfItem()">＋ 记录本次阅读 / 读完</button>
+        <button class="btn btn-tonal" style="padding:7px 14px;font-size:13px;" id="detailToggleStatusBtn" onclick="toggleCurrentShelfItemStatus()">标记已读完</button>
+        <button class="btn btn-outlined" style="padding:7px 12px;font-size:13px;" onclick="editCurrentShelfItem()">编辑信息</button>
+        <button class="btn btn-text" style="padding:7px 10px;font-size:13px;color:var(--danger);" onclick="deleteCurrentShelfItem()">移出</button>
+      </div>
+
+      <!-- 按时间顺序索引的阅读轨迹 -->
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:2px;">
+        <div style="font-size:14px;font-weight:700;">🕒 阅读时间轴索引（何时 · 何地）</div>
+        <button class="chip" id="detailSortToggleBtn" onclick="toggleDetailSortOrder()">正序：最早 → 最近</button>
+      </div>
+
+      <div id="detailTimelineList" class="timeline-list"></div>
+    </div>
+  </div>
+
+  <script>
+    /* ==========================================================================
+       1. 核心常量定义：阅读心情、勋章时长等级、历代安卓设计风格
+       ========================================================================== */
+    const STORAGE_KEY = "yue_nian_lun_v1_data";
+
+    const MOODS = {
+      serene:     { id: "serene",     name: "宁静沉浸", emoji: "🌊", color: "#3B82F6" },
+      inspired:   { id: "inspired",   name: "愉悦启发", emoji: "✨", color: "#F59E0B" },
+      warm:       { id: "warm",       name: "治愈温暖", emoji: "🌿", color: "#10B981" },
+      thoughtful: { id: "thoughtful", name: "感怀深思", emoji: "🌌", color: "#8B5CF6" },
+      excited:    { id: "excited",    name: "震撼激动", emoji: "🔥", color: "#EF4444" },
+      mellow:     { id: "mellow",     name: "略感疲惫", emoji: "☁️", color: "#64748B" }
+    };
+
+    /* 按单日达标累计阅读时长授予的 5 档年轮勋章 */
+    const MEDAL_TIERS = [
+      { id: "star",   minMins: 120, name: "星河长卷轮", subtitle: "单日深读 ≥ 120 分钟", primary: "#6366F1", secondary: "#C4B5FD", rim: "#312E81", glow: "rgba(99,102,241,0.28)" },
+      { id: "gold",   minMins: 90,  name: "琥珀金轮章", subtitle: "单日深读 ≥ 90 分钟",  primary: "#D97706", secondary: "#FDE68A", rim: "#78350F", glow: "rgba(217,119,6,0.28)" },
+      { id: "silver", minMins: 60,  name: "静林霜银轮", subtitle: "单日深读 ≥ 60 分钟",  primary: "#0284C7", secondary: "#BAE6FD", rim: "#0C4A6E", glow: "rgba(2,132,199,0.26)" },
+      { id: "bronze", minMins: 30,  name: "晨露古铜轮", subtitle: "单日深读 ≥ 30 分钟",  primary: "#B45309", secondary: "#FDBA74", rim: "#7C2D12", glow: "rgba(180,83,9,0.24)" },
+      { id: "sprout", minMins: 1,   name: "新芽微光轮", subtitle: "达成每日挑战目标",    primary: "#16A34A", secondary: "#BBF7D0", rim: "#14532D", glow: "rgba(22,163,74,0.24)" }
+    ];
+
+    /* 历代原生安卓外观定义 */
+    const ANDROID_ERAS = [
+      {
+        id: "m3",
+        name: "Material You (Android 12–16)",
+        desc: "温润年轮自然色系、大圆角卡片、胶囊导航指示器与柔和色调层级。",
+        barBg: "#E2ECD9", barFg: "#181D17", accent: "#34693F", tag: "现代原生"
+      },
+      {
+        id: "m2",
+        name: "Material Design 2 (Android 9–11)",
+        desc: "清爽留白、细腻描边卡片、经典谷歌蓝与圆形悬浮操作按钮。",
+        barBg: "#FFFFFF", barFg: "#202124", accent: "#1A73E8", tag: "明快通透"
+      },
+      {
+        id: "m1",
+        name: "Material Design 1 (Android 5–8)",
+        desc: "标志性高饱和顶栏、锐利纸片阴影、亮橙圆形 FAB 的经典质感。",
+        barBg: "#2E7D32", barFg: "#FFFFFF", accent: "#FF8F00", tag: "纸片物理"
+      },
+      {
+        id: "holo",
+        name: "Android Holo (Android 4.0–4.4)",
+        desc: "经典 Holo 科技蓝高亮线、利落直角与清晰分割线，极具极客情怀。",
+        barBg: "#11161A", barFg: "#33B5E5", accent: "#33B5E5", tag: "极客经典"
+      },
+      {
+        id: "classic",
+        name: "Android Classic (Android 2.3)",
+        desc: "姜饼时代复古金属渐变顶栏、安卓机器人绿与立体微斜切按钮。",
+        barBg: "linear-gradient(180deg,#525252,#262626)", barFg: "#A4C639", accent: "#FF9800", tag: "复古情怀"
+      }
+    ];
+
+    /* 书架与报刊架默认类别与装帧色彩 */
+    const BOOK_CATEGORIES = ["文学散文", "科幻奇幻", "人文社科", "设计心理", "商业传记", "治愈生活"];
+    const PERIODICAL_CATEGORIES = ["文化周刊", "科学前沿", "新闻副刊", "财经商业", "艺术设计"];
+    const SHELF_COLORS = [
+      "#34693F", "#1E40AF", "#9A3412", "#6D28D9", "#0F766E",
+      "#B45309", "#BE123C", "#334155", "#0369A1", "#4D7C0F"
+    ];
+
+    /* ==========================================================================
+       2. 应用全局状态与安全持久化 (try/catch 兼容沙盒环境)
+       ========================================================================== */
+    function formatDateStr(date) {
+      const y = date.getFullYear();
+      const m = String(date.getMonth() + 1).padStart(2, "0");
+      const d = String(date.getDate()).padStart(2, "0");
+      return `${y}-${m}-${d}`;
+    }
+
+    function parseDateStr(str) {
+      const [y, m, d] = str.split("-").map(Number);
+      return new Date(y, m - 1, d);
+    }
+
+    function getTodayStr() {
+      return formatDateStr(new Date());
+    }
+
+    function addDays(dateStr, delta) {
+      const dt = parseDateStr(dateStr);
+      dt.setDate(dt.getDate() + delta);
+      return formatDateStr(dt);
+    }
+
+    /**
+     * 生成贴近当前日期的丰富示例数据，让用户初次进入即可体验：
+     * - 色彩斑斓的日历打卡
+     * - 多枚已解锁、可翻转的 3D 勋章
+     * - 完整的周报与月报图表
+     * - 今日已有 20 分钟记录（距默认 30 分钟差 10 分钟），再记一笔即可实时触发达标推送与新勋章！
+     */
+    function createSeedData() {
+      const today = getTodayStr();
+      const sampleRecords = [
+        {
+          id: "rec_seed_1",
+          date: today,
+          startTime: "07:20",
+          endTime: "07:40",
+          book: "《瓦尔登湖》",
+          pages: 18,
+          duration: 20,
+          mood: "serene",
+          location: "家中阳台书桌",
+          isFinished: false,
+          notes: "清晨读梭罗写林中晨曦，内心像湖面一样平静下来。再读10分钟就能点亮今日年轮勋章！"
+        },
+        {
+          id: "rec_seed_2",
+          date: addDays(today, -1),
+          startTime: "20:15",
+          endTime: "21:25",
+          book: "《三体 · 黑暗森林》",
+          pages: 56,
+          duration: 70,
+          mood: "excited",
+          location: "台北诚品书店角落",
+          isFinished: true,
+          notes: "水滴突破联合舰队的描写震撼至极，一口气读完大结局，久久不能平静。"
+        },
+        {
+          id: "rec_seed_3",
+          date: addDays(today, -2),
+          startTime: "12:30",
+          endTime: "13:05",
+          book: "《长安的荔枝》",
+          pages: 34,
+          duration: 35,
+          mood: "inspired",
+          location: "公司附近咖啡馆",
+          isFinished: true,
+          notes: "李善德用项目管理思维测算荔枝转运路线，午休间一口气读完，幽默又极具启发。"
+        },
+        {
+          id: "rec_seed_4",
+          date: addDays(today, -3),
+          startTime: "21:00",
+          endTime: "22:35",
+          book: "《人类简史》",
+          pages: 68,
+          duration: 95,
+          mood: "thoughtful",
+          location: "卧室暖灯下",
+          isFinished: false,
+          notes: "认知革命让虚构的故事凝聚起庞大群体，重新审视了历史与信任的本质。"
+        },
+        {
+          id: "rec_seed_5",
+          date: addDays(today, -5),
+          startTime: "19:30",
+          endTime: "20:10",
+          book: "《山茶文具店》",
+          pages: 42,
+          duration: 40,
+          mood: "warm",
+          location: "雨夜书房",
+          isFinished: true,
+          notes: "代笔人的每一封信都藏着温柔的体贴，冬夜读完最后一章格外治愈。"
+        },
+        {
+          id: "rec_seed_6",
+          date: addDays(today, -7),
+          startTime: "14:00",
+          endTime: "16:10",
+          book: "《百年孤独》",
+          pages: 82,
+          duration: 130,
+          mood: "thoughtful",
+          location: "市立图书馆三楼窗边",
+          isFinished: false,
+          notes: "周日下午沉浸在马孔多的家族轮回里，魔幻与现实交织得令人沉醉。"
+        },
+        {
+          id: "rec_seed_7",
+          date: addDays(today, -10),
+          startTime: "22:10",
+          endTime: "22:30",
+          book: "《设计心理学》",
+          pages: 16,
+          duration: 20,
+          mood: "mellow",
+          location: "",
+          isFinished: false,
+          notes: "睡前翻阅了关于示能与反馈的章节，虽有些倦意但仍收获满满。"
+        },
+        {
+          id: "rec_seed_8",
+          date: addDays(today, -12),
+          startTime: "08:00",
+          endTime: "08:50",
+          book: "《设计心理学》",
+          pages: 44,
+          duration: 50,
+          mood: "inspired",
+          location: "捷运通勤路上",
+          isFinished: false,
+          notes: "好的设计应当像自然直觉一样无需说明书，很适合日常观察。"
+        },
+        {
+          id: "rec_seed_9",
+          date: addDays(today, -4),
+          startTime: "08:15",
+          endTime: "08:45",
+          book: "《三联生活周刊》",
+          pages: 28,
+          duration: 30,
+          mood: "inspired",
+          location: "巷口早餐店",
+          isFinished: true,
+          notes: "本期关于城市慢生活与独立书店的深度专题很有温度，配着热豆浆一口气读完。"
+        },
+        {
+          id: "rec_seed_10",
+          date: addDays(today, -6),
+          startTime: "12:40",
+          endTime: "13:10",
+          book: "《科学人》",
+          pages: 22,
+          duration: 30,
+          mood: "serene",
+          location: "公园长椅",
+          isFinished: true,
+          notes: "深空望远镜最新观测成果图文并茂，读完对宇宙尺度有了新的敬畏。"
+        }
+      ];
+
+      const sampleShelfItems = [
+        {
+          id: "shelf_book_1",
+          type: "book",
+          title: "《瓦尔登湖》",
+          author: "亨利·戴维·梭罗",
+          publisher: "",
+          issueTime: "",
+          category: "文学散文",
+          status: "reading",
+          color: "#34693F",
+          createdAt: addDays(today, -15)
+        },
+        {
+          id: "shelf_book_2",
+          type: "book",
+          title: "《三体 · 黑暗森林》",
+          author: "刘慈欣",
+          publisher: "",
+          issueTime: "",
+          category: "科幻奇幻",
+          status: "finished",
+          color: "#1E40AF",
+          createdAt: addDays(today, -14)
+        },
+        {
+          id: "shelf_book_3",
+          type: "book",
+          title: "《长安的荔枝》",
+          author: "马伯庸",
+          publisher: "",
+          issueTime: "",
+          category: "文学散文",
+          status: "finished",
+          color: "#9A3412",
+          createdAt: addDays(today, -11)
+        },
+        {
+          id: "shelf_book_4",
+          type: "book",
+          title: "《人类简史》",
+          author: "尤瓦尔·赫拉利",
+          publisher: "",
+          issueTime: "",
+          category: "人文社科",
+          status: "reading",
+          color: "#B45309",
+          createdAt: addDays(today, -10)
+        },
+        {
+          id: "shelf_book_5",
+          type: "book",
+          title: "《山茶文具店》",
+          author: "小川糸",
+          publisher: "",
+          issueTime: "",
+          category: "治愈生活",
+          status: "finished",
+          color: "#0F766E",
+          createdAt: addDays(today, -9)
+        },
+        {
+          id: "shelf_book_6",
+          type: "book",
+          title: "《百年孤独》",
+          author: "加西亚·马尔克斯",
+          publisher: "",
+          issueTime: "",
+          category: "文学散文",
+          status: "reading",
+          color: "#6D28D9",
+          createdAt: addDays(today, -8)
+        },
+        {
+          id: "shelf_book_7",
+          type: "book",
+          title: "《设计心理学》",
+          author: "唐·诺曼",
+          publisher: "",
+          issueTime: "",
+          category: "设计心理",
+          status: "reading",
+          color: "#334155",
+          createdAt: addDays(today, -13)
+        },
+        {
+          id: "shelf_paper_1",
+          type: "periodical",
+          title: "《三联生活周刊》",
+          author: "",
+          publisher: "生活·读书·新知三联书店",
+          issueTime: "2026年11月 第47期",
+          category: "文化周刊",
+          status: "finished",
+          color: "#BE123C",
+          createdAt: addDays(today, -5)
+        },
+        {
+          id: "shelf_paper_2",
+          type: "periodical",
+          title: "《科学人》",
+          author: "",
+          publisher: "远流出版公司",
+          issueTime: "2026年12月号",
+          category: "科学前沿",
+          status: "finished",
+          color: "#0369A1",
+          createdAt: addDays(today, -6)
+        },
+        {
+          id: "shelf_paper_3",
+          type: "periodical",
+          title: "《联合报 · 副刊》",
+          author: "",
+          publisher: "联合报系",
+          issueTime: "2026-12-05 晨报",
+          category: "新闻副刊",
+          status: "reading",
+          color: "#0F766E",
+          createdAt: addDays(today, -1)
+        }
+      ];
+
+      const seedNotifs = [
+        {
+          id: "ntf_1",
+          date: addDays(today, -1),
+          title: "挑战达成 · 解锁「静林霜银轮」",
+          message: `你在 ${addDays(today, -1)} 累计阅读 70 分钟，成功达成 30 分钟每日挑战！`,
+          timeLabel: "昨天 21:25",
+          read: false
+        },
+        {
+          id: "ntf_2",
+          date: addDays(today, -3),
+          title: "挑战达成 · 解锁「琥珀金轮章」",
+          message: `你在 ${addDays(today, -3)} 累计阅读 95 分钟，专注时光刻入年轮！`,
+          timeLabel: "3天前 22:35",
+          read: true
+        }
+      ];
+
+      return {
+        dailyGoal: 30,
+        era: "m3",
+        themePref: "system", // system | light | dark
+        layoutMode: "auto",  // auto | phone | tablet
+        records: sampleRecords,
+        shelfItems: sampleShelfItems,
+        notifications: seedNotifs,
+        achievedDates: [
+          addDays(today, -1),
+          addDays(today, -2),
+          addDays(today, -3),
+          addDays(today, -4),
+          addDays(today, -5),
+          addDays(today, -6),
+          addDays(today, -7),
+          addDays(today, -12)
+        ]
+      };
+    }
+
+    function loadPersistedData() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return createSeedData();
+        const parsed = JSON.parse(raw);
+        if (!parsed || !Array.isArray(parsed.records)) return createSeedData();
+        const seed = createSeedData();
+        const merged = Object.assign(seed, parsed);
+        if (!Array.isArray(merged.shelfItems)) merged.shelfItems = seed.shelfItems;
+        return merged;
+      } catch (err) {
+        console.warn("本地存储读取受限，已启用内存模式：", err);
+        return createSeedData();
+      }
+    }
+
+    function persistData() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          dailyGoal: state.dailyGoal,
+          era: state.era,
+          themePref: state.themePref,
+          layoutMode: state.layoutMode,
+          records: state.records,
+          shelfItems: state.shelfItems,
+          notifications: state.notifications,
+          achievedDates: state.achievedDates
+        }));
+      } catch (err) {
+        console.warn("本地存储写入失败：", err);
+      }
+    }
+
+    const initialData = loadPersistedData();
+    const nowDate = new Date();
+
+    const state = {
+      ...initialData,
+      activeTab: "calendar",
+      calYear: nowDate.getFullYear(),
+      calMonth: nowDate.getMonth(), // 0-indexed
+      selectedDate: getTodayStr(),
+      shelfCategoryFilter: "all",
+      currentDetailItemId: null,
+      detailSortAsc: true,
+      medalFilter: "all",
+      flippedMedals: new Set(),
+      reportPeriod: "week", // week | month
+      reportOffset: 0,      // 0 = 当前周/月, -1 = 上一周/月
+      timerRunning: false,
+      timerStartMs: null,
+      timerInterval: null,
+      pushTimeout: null,
+      confirmCallback: null
+    };
+
+    /* ==========================================================================
+       3. 主题、历代外观与窗口自适应引擎
+       ========================================================================== */
+    const darkMediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
+
+    function resolveThemeMode() {
+      if (state.themePref === "dark") return "dark";
+      if (state.themePref === "light") return "light";
+      return darkMediaQuery.matches ? "dark" : "light";
+    }
+
+    function applyAppearance() {
+      const resolvedTheme = resolveThemeMode();
+      document.documentElement.setAttribute("data-era", state.era);
+      document.documentElement.setAttribute("data-theme", resolvedTheme);
+
+      // 更新移动端状态栏颜色
+      const themeColorMeta = document.querySelector('meta[name="theme-color"]');
+      if (themeColorMeta) {
+        const computedPrimary = getComputedStyle(document.documentElement).getPropertyValue("--primary").trim();
+        themeColorMeta.setAttribute("content", computedPrimary || "#34693F");
+      }
+
+      // 切换图标 (太阳/月亮)
+      const iconSvg = resolvedTheme === "dark"
+        ? `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>`
+        : `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>`;
+
+      document.getElementById("topbarThemeIcon").innerHTML = iconSvg;
+      document.getElementById("railThemeIcon").innerHTML = iconSvg;
+
+      // 同步设置页按钮激活状态
+      ["system", "light", "dark"].forEach(mode => {
+        const btn = document.getElementById(`themeBtn${mode.charAt(0).toUpperCase() + mode.slice(1)}`);
+        if (btn) btn.classList.toggle("active", state.themePref === mode);
+      });
+
+      // 应用窗口视图模式
+      const wrapper = document.getElementById("viewportWrapper");
+      wrapper.classList.remove("force-phone", "force-tablet");
+      if (state.layoutMode === "phone") wrapper.classList.add("force-phone");
+      if (state.layoutMode === "tablet") wrapper.classList.add("force-tablet");
+
+      ["auto", "phone", "tablet"].forEach(mode => {
+        const btn = document.getElementById(`layoutBtn${mode.charAt(0).toUpperCase() + mode.slice(1)}`);
+        if (btn) btn.classList.toggle("active", state.layoutMode === mode);
+      });
+
+      const eraInfo = ANDROID_ERAS.find(e => e.id === state.era);
+      const layoutLabel = state.layoutMode === "auto"
+        ? (window.innerWidth >= 840 ? "平板视图" : "手机视图")
+        : (state.layoutMode === "tablet" ? "平板视图" : "手机视图");
+      document.getElementById("topbarSubtitle").textContent = `${eraInfo ? eraInfo.name.split(" ")[0] + " " + (eraInfo.name.split(" ")[1] || "") : "原生风格"} · ${layoutLabel}`;
+    }
+
+    darkMediaQuery.addEventListener("change", () => {
+      if (state.themePref === "system") applyAppearance();
+    });
+
+    window.addEventListener("resize", () => {
+      if (state.layoutMode === "auto") applyAppearance();
+    });
+
+    function toggleThemeQuick() {
+      const current = resolveThemeMode();
+      state.themePref = current === "dark" ? "light" : "dark";
+      persistData();
+      applyAppearance();
+      showSnackbar(state.themePref === "dark" ? "已切换至深色模式" : "已切换至浅色模式");
+    }
+
+    function setThemePreference(pref) {
+      state.themePref = pref;
+      persistData();
+      applyAppearance();
+      const map = { system: "跟随系统", light: "浅色模式", dark: "深色模式" };
+      showSnackbar(`色彩模式：${map[pref]}`);
+    }
+
+    function setAndroidEra(eraId) {
+      state.era = eraId;
+      persistData();
+      applyAppearance();
+      renderEraSelector();
+      const info = ANDROID_ERAS.find(e => e.id === eraId);
+      showSnackbar(`已切换至 ${info.name}`);
+    }
+
+    function setLayoutMode(mode) {
+      state.layoutMode = mode;
+      persistData();
+      applyAppearance();
+      const map = { auto: "自动窗口适配", phone: "手机视图预览", tablet: "平板双栏视图" };
+      showSnackbar(`窗口布局：${map[mode]}`);
+    }
+
+    function cycleLayoutMode() {
+      const order = ["auto", "phone", "tablet"];
+      const next = order[(order.indexOf(state.layoutMode) + 1) % order.length];
+      setLayoutMode(next);
+    }
+
+    /* ==========================================================================
+       4. 导航切换逻辑
+       ========================================================================== */
+    const TAB_TITLES = {
+      calendar:  "阅年轮 · 日历打卡",
+      bookshelf: "阅年轮 · 书架与报刊架",
+      medals:    "阅年轮 · 勋章墙",
+      reports:   "阅年轮 · 阅读报告",
+      settings:  "阅年轮 · 外观与目标"
+    };
+
+    function switchTab(tabId) {
+      state.activeTab = tabId;
+      document.querySelectorAll(".tab-view").forEach(el => {
+        el.classList.toggle("hidden", el.id !== `tab-${tabId}`);
+      });
+      document.querySelectorAll(".nav-item").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.tab === tabId);
+      });
+      document.getElementById("topbarTitle").textContent = TAB_TITLES[tabId] || "阅年轮";
+
+      if (tabId === "calendar") renderCalendarTab();
+      if (tabId === "bookshelf") renderBookshelfTab();
+      if (tabId === "medals") renderMedalsTab();
+      if (tabId === "reports") renderReportsTab();
+      if (tabId === "settings") renderSettingsTab();
+    }
+
+    /* ==========================================================================
+       5. 核心业务逻辑：按日期汇总、勋章判定、连续天数计算
+       ========================================================================== */
+    function getRecordsByDate(dateStr) {
+      return state.records
+        .filter(r => r.date === dateStr)
+        .sort((a, b) => (a.startTime || "00:00").localeCompare(b.startTime || "00:00"));
+    }
+
+    function getDaySummary(dateStr) {
+      const list = getRecordsByDate(dateStr);
+      const totalMins = list.reduce((sum, r) => sum + Number(r.duration || 0), 0);
+      const totalPages = list.reduce((sum, r) => sum + Number(r.pages || 0), 0);
+      const moods = [...new Set(list.map(r => r.mood).filter(m => MOODS[m]))];
+      const achieved = totalMins >= state.dailyGoal;
+      const tier = achieved ? getMedalTierForDuration(totalMins) : null;
+      return { date: dateStr, records: list, totalMins, totalPages, moods, achieved, tier };
+    }
+
+    function getMedalTierForDuration(mins) {
+      for (const tier of MEDAL_TIERS) {
+        if (mins >= tier.minMins) return tier;
+      }
+      return MEDAL_TIERS[MEDAL_TIERS.length - 1];
+    }
+
+    function getAllEarnedMedals() {
+      const uniqueDates = [...new Set(state.records.map(r => r.date))];
+      const medals = [];
+      uniqueDates.forEach(dateStr => {
+        const sum = getDaySummary(dateStr);
+        if (sum.achieved && sum.tier) {
+          medals.push({
+            date: dateStr,
+            totalMins: sum.totalMins,
+            totalPages: sum.totalPages,
+            records: sum.records,
+            tier: sum.tier
+          });
+        }
+      });
+      return medals.sort((a, b) => b.date.localeCompare(a.date));
+    }
+
+    function calculateStreak() {
+      let streak = 0;
+      let cursor = getTodayStr();
+      // 如果今天尚未打卡，从昨天开始计算已有连续天数
+      if (getDaySummary(cursor).totalMins === 0) {
+        cursor = addDays(cursor, -1);
+      }
+      while (getDaySummary(cursor).totalMins > 0) {
+        streak++;
+        cursor = addDays(cursor, -1);
+      }
+      return streak;
+    }
+
+    /* ==========================================================================
+       6. TAB 1 渲染：今日年轮挑战 + 月历心情染色 + 选中日期记录
+       ========================================================================== */
+    function renderCalendarTab() {
+      renderTodayChallenge();
+      renderMonthCalendar();
+      renderSelectedDatePanel();
+    }
+
+    function renderTodayChallenge() {
+      const today = getTodayStr();
+      const sum = getDaySummary(today);
+      const pct = Math.min(100, Math.round((sum.totalMins / state.dailyGoal) * 100));
+      const circumference = 2 * Math.PI * 37; // 232.48
+      const offset = circumference * (1 - pct / 100);
+
+      document.getElementById("todayRingArc").style.strokeDashoffset = offset.toFixed(2);
+      document.getElementById("todayPercentText").textContent = `${pct}%`;
+
+      const pill = document.getElementById("challengeStatusPill");
+      const headline = document.getElementById("challengeHeadlineText");
+      const meta = document.getElementById("challengeMetaText");
+      const streak = calculateStreak();
+
+      if (sum.achieved) {
+        pill.textContent = `已达成 · ${sum.tier.name}`;
+        pill.className = "status-pill achieved";
+        headline.textContent = "今日阅读挑战圆满达成！";
+        meta.textContent = `今日已读 ${sum.totalMins} 分钟（共 ${sum.totalPages} 页）· 已连续打卡 ${streak} 天`;
+      } else {
+        const remain = Math.max(0, state.dailyGoal - sum.totalMins);
+        pill.textContent = `距达标还差 ${remain} 分钟`;
+        pill.className = "status-pill";
+        headline.textContent = "今日阅读时间挑战";
+        meta.textContent = `今日已读 ${sum.totalMins} / ${state.dailyGoal} 分钟 · 已连续打卡 ${streak} 天`;
+      }
+    }
+
+    function renderMonthCalendar() {
+      const year = state.calYear;
+      const month = state.calMonth;
+      document.getElementById("calMonthTitle").textContent = `${year}年${month + 1}月`;
+
+      const firstDay = new Date(year, month, 1);
+      const daysInMonth = new Date(year, month + 1, 0).getDate();
+      // 周一为每周第一列 (0=周一 ... 6=周日)
+      const startOffset = (firstDay.getDay() + 6) % 7;
+      const todayStr = getTodayStr();
+
+      const grid = document.getElementById("calendarGrid");
+      grid.innerHTML = "";
+
+      for (let i = 0; i < startOffset; i++) {
+        const emptyCell = document.createElement("div");
+        emptyCell.className = "cal-day empty";
+        grid.appendChild(emptyCell);
+      }
+
+      for (let d = 1; d <= daysInMonth; d++) {
+        const dateStr = `${year}-${String(month + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+        const sum = getDaySummary(dateStr);
+
+        const cell = document.createElement("button");
+        cell.type = "button";
+        cell.className = "cal-day";
+        if (dateStr === todayStr) cell.classList.add("today");
+        if (dateStr === state.selectedDate) cell.classList.add("selected");
+
+        // 根据当日阅读心情在日历上渲染对应背景色彩
+        if (sum.moods.length === 1) {
+          const moodColor = MOODS[sum.moods[0]].color;
+          cell.style.background = `color-mix(in srgb, ${moodColor} 24%, var(--surface-container))`;
+          cell.style.borderColor = dateStr === state.selectedDate ? "var(--on-surface)" : `color-mix(in srgb, ${moodColor} 58%, transparent)`;
+        } else if (sum.moods.length > 1) {
+          const c1 = MOODS[sum.moods[0]].color;
+          const c2 = MOODS[sum.moods[1]].color;
+          cell.style.background = `linear-gradient(135deg, color-mix(in srgb, ${c1} 28%, var(--surface-container)), color-mix(in srgb, ${c2} 28%, var(--surface-container)))`;
+          cell.style.borderColor = dateStr === state.selectedDate ? "var(--on-surface)" : `color-mix(in srgb, ${c1} 55%, transparent)`;
+        }
+
+        const dotsHtml = sum.moods.length > 0
+          ? `<div class="cal-mood-dots">${sum.moods.slice(0, 3).map(m => `<span class="cal-mood-dot" style="background:${MOODS[m].color}"></span>`).join("")}</div>`
+          : "";
+
+        cell.innerHTML = `
+          ${sum.achieved ? `<span class="cal-medal-star" title="已获${sum.tier.name}">🏅</span>` : ""}
+          <span class="cal-day-num">${d}</span>
+          ${sum.totalMins > 0 ? `<span class="cal-day-mins">${sum.totalMins}m</span>` : ""}
+          ${dotsHtml}
+        `;
+
+        cell.onclick = () => {
+          state.selectedDate = dateStr;
+          renderMonthCalendar();
+          renderSelectedDatePanel();
+        };
+
+        grid.appendChild(cell);
+      }
+
+      // 渲染心情色卡图例
+      document.getElementById("moodLegend").innerHTML = Object.values(MOODS).map(m => `
+        <span class="mood-legend-item">
+          <span class="mood-swatch" style="background:${m.color};"></span>
+          <span>${m.emoji} ${m.name}</span>
+        </span>
+      `).join("") + `<span class="mood-legend-item"><span>🏅</span><span>达标获章</span></span>`;
+    }
+
+    function shiftCalendarMonth(delta) {
+      let m = state.calMonth + delta;
+      let y = state.calYear;
+      if (m < 0) { m = 11; y--; }
+      if (m > 11) { m = 0; y++; }
+      state.calMonth = m;
+      state.calYear = y;
+      renderMonthCalendar();
+    }
+
+    function jumpToToday() {
+      const now = new Date();
+      state.calYear = now.getFullYear();
+      state.calMonth = now.getMonth();
+      state.selectedDate = getTodayStr();
+      renderCalendarTab();
+    }
+
+    function renderSelectedDatePanel() {
+      const dateStr = state.selectedDate;
+      const dt = parseDateStr(dateStr);
+      const weekdays = ["周日", "周一", "周二", "周三", "周四", "周五", "周六"];
+      const isToday = dateStr === getTodayStr();
+      document.getElementById("selectedDateHeading").textContent =
+        `${dt.getFullYear()}年${dt.getMonth() + 1}月${dt.getDate()}日 · ${weekdays[dt.getDay()]}${isToday ? "（今天）" : ""}`;
+
+      const sum = getDaySummary(dateStr);
+      document.getElementById("selectedDateSub").textContent = sum.achieved
+        ? `当日已达成挑战，获得「${sum.tier.name}」`
+        : (sum.totalMins > 0 ? `当日累计 ${sum.totalMins} 分钟，距挑战目标还差 ${Math.max(0, state.dailyGoal - sum.totalMins)} 分钟` : "这天还没有阅读记录，点击右上角记一笔吧");
+
+      document.getElementById("selectedDaySummary").innerHTML = `
+        <div class="mini-stat">
+          <span class="mini-stat-val">${sum.totalMins}<small style="font-size:11px;font-weight:600;"> 分钟</small></span>
+          <span class="mini-stat-label">累计时长</span>
+        </div>
+        <div class="mini-stat">
+          <span class="mini-stat-val">${sum.totalPages}<small style="font-size:11px;font-weight:600;"> 页</small></span>
+          <span class="mini-stat-label">累计页数</span>
+        </div>
+        <div class="mini-stat">
+          <span class="mini-stat-val">${sum.records.length}<small style="font-size:11px;font-weight:600;"> 段</small></span>
+          <span class="mini-stat-label">阅读时段</span>
+        </div>
+      `;
+
+      const listEl = document.getElementById("selectedDayRecords");
+      if (sum.records.length === 0) {
+        listEl.innerHTML = `
+          <div class="empty-state">
+            <div style="font-size:36px;">📖</div>
+            <div>这一天尚未留下年轮印记</div>
+            <button class="btn btn-tonal" onclick="openRecordModal('${dateStr}')">＋ 在此日添加阅读记录</button>
+          </div>
+        `;
+        return;
+      }
+
+      listEl.innerHTML = sum.records.map(r => {
+        const mood = MOODS[r.mood] || MOODS.serene;
+        return `
+          <article class="record-card" style="border-left-color:${mood.color};">
+            <div class="record-top">
+              <div class="record-book">${escapeHtml(r.book)}</div>
+              <span class="record-time-pill">🕒 ${escapeHtml(r.startTime || "20:00")} - ${escapeHtml(r.endTime || "20:30")}</span>
+            </div>
+            <div class="record-metrics">
+              <span>📄 ${r.pages} 页</span>
+              <span>⏱ ${r.duration} 分钟</span>
+              <span class="mood-tag" style="background:${mood.color};">${mood.emoji} ${mood.name}</span>
+              ${r.location ? `<span class="location-pill">📍 ${escapeHtml(r.location)}</span>` : ""}
+              ${r.isFinished ? `<span class="status-pill achieved" style="font-size:10px;">🎉 已读完</span>` : ""}
+            </div>
+            ${r.notes ? `<div class="record-notes">${escapeHtml(r.notes)}</div>` : ""}
+            <div class="record-actions">
+              <button class="btn btn-text" style="padding:4px 10px;font-size:12px;" onclick="openRecordModal('${r.date}', '${r.id}')">编辑</button>
+              <button class="btn btn-text" style="padding:4px 10px;font-size:12px;color:var(--danger);" onclick="confirmDeleteRecord('${r.id}')">删除</button>
+            </div>
+          </article>
+        `;
+      }).join("");
+    }
+
+    /* ==========================================================================
+       6.5 TAB 1.5 渲染：书架与报刊架管理 + 按时间顺序索引阅读足迹
+       ========================================================================== */
+    function normalizeWorkTitle(title) {
+      return String(title || "").replace(/[《》<>「」『』\s]/g, "").toLowerCase();
+    }
+
+    function getRecordsForShelfItem(item) {
+      const targetNorm = normalizeWorkTitle(item.title);
+      return state.records.filter(r => {
+        if (r.shelfItemId && r.shelfItemId === item.id) return true;
+        return targetNorm && normalizeWorkTitle(r.book) === targetNorm;
+      });
+    }
+
+    function renderBookshelfTab() {
+      // 汇总所有出现过的类别
+      const allCategories = [...new Set(state.shelfItems.map(i => i.category).filter(Boolean))];
+      if (state.shelfCategoryFilter !== "all" && !allCategories.includes(state.shelfCategoryFilter)) {
+        state.shelfCategoryFilter = "all";
+      }
+
+      const catBar = document.getElementById("shelfCategoryBar");
+      const catChips = [
+        { id: "all", label: `全部类别 (${state.shelfItems.length})` },
+        ...allCategories.map(cat => ({
+          id: cat,
+          label: `${cat} (${state.shelfItems.filter(i => i.category === cat).length})`
+        }))
+      ];
+      catBar.innerHTML = catChips.map(c => `
+        <button type="button" class="chip ${state.shelfCategoryFilter === c.id ? "active" : ""}" onclick="setShelfCategoryFilter('${escapeJsStr(c.id)}')">
+          ${escapeHtml(c.label)}
+        </button>
+      `).join("");
+
+      const filteredItems = state.shelfCategoryFilter === "all"
+        ? state.shelfItems
+        : state.shelfItems.filter(i => i.category === state.shelfCategoryFilter);
+
+      const books = filteredItems.filter(i => i.type === "book");
+      const periodicals = filteredItems.filter(i => i.type === "periodical");
+
+      document.getElementById("booksCountBadge").textContent = `${books.length} 本`;
+      document.getElementById("periodicalsCountBadge").textContent = `${periodicals.length} 份`;
+
+      renderBookshelfCabinet(books);
+      renderPeriodicalRack(periodicals);
+    }
+
+    function setShelfCategoryFilter(cat) {
+      state.shelfCategoryFilter = cat;
+      renderBookshelfTab();
+    }
+
+    function renderBookshelfCabinet(books) {
+      const cabinet = document.getElementById("bookshelfCabinet");
+      if (books.length === 0) {
+        cabinet.innerHTML = `
+          <div class="empty-state" style="padding:36px 12px;">
+            <div style="font-size:40px;">📚</div>
+            <div>当前类别的书架还是空的，放上你正在读的书吧</div>
+            <button class="btn btn-primary" onclick="openShelfModal('book')">＋ 加入第一本书</button>
+          </div>
+          <div class="shelf-plank"></div>
+        `;
+        return;
+      }
+
+      // 依据屏幕宽度按层分配实体书，保证每层都有木质层板托举
+      const perRow = (state.layoutMode === "phone" || (state.layoutMode === "auto" && window.innerWidth < 680)) ? 3 : 6;
+      const tiers = [];
+      for (let i = 0; i < books.length; i += perRow) {
+        tiers.push(books.slice(i, i + perRow));
+      }
+
+      cabinet.innerHTML = tiers.map(tierBooks => `
+        <div class="shelf-tier-wrap">
+          <div class="shelf-books-row">
+            ${tierBooks.map(book => {
+              const recs = getRecordsForShelfItem(book);
+              const totalMins = recs.reduce((s, r) => s + Number(r.duration || 0), 0);
+              return `
+                <button type="button" class="book-item" style="--book-color:${escapeHtml(book.color || "#34693F")};"
+                        onclick="openShelfDetail('${book.id}')" title="点击按时间顺序查看《${escapeHtml(book.title)}》的阅读与读完足迹">
+                  <span class="book-spine-groove"></span>
+                  ${book.status === "finished"
+                    ? `<span class="book-finished-seal">已读完</span>`
+                    : `<span class="book-ribbon" title="正在阅读"></span>`}
+                  <span class="book-cat-tag">${escapeHtml(book.category || "综合")}</span>
+                  <span class="book-title-text">${escapeHtml(book.title)}</span>
+                  <div>
+                    <div style="font-size:10px;opacity:0.86;margin-bottom:3px;">${recs.length > 0 ? `已录 ${recs.length} 次 · ${totalMins}m` : "点击记录阅读"}</div>
+                    <div class="book-author-text">${escapeHtml(book.author || "佚名")}</div>
+                  </div>
+                </button>
+              `;
+            }).join("")}
+          </div>
+          <div class="shelf-plank"></div>
+        </div>
+      `).join("");
+    }
+
+    function renderPeriodicalRack(periodicals) {
+      const rack = document.getElementById("periodicalRack");
+      if (periodicals.length === 0) {
+        rack.innerHTML = `
+          <div class="empty-state" style="padding:26px 12px;">
+            <div style="font-size:36px;">📰</div>
+            <div>报刊架上暂无报纸或杂志，点击添加订阅报刊吧</div>
+            <button class="btn btn-tonal" onclick="openShelfModal('periodical')">＋ 上架第一份报刊</button>
+          </div>
+        `;
+        return;
+      }
+
+      const perRow = (state.layoutMode === "phone" || (state.layoutMode === "auto" && window.innerWidth < 680)) ? 2 : 4;
+      const tiers = [];
+      for (let i = 0; i < periodicals.length; i += perRow) {
+        tiers.push(periodicals.slice(i, i + perRow));
+      }
+
+      rack.innerHTML = tiers.map(tierPapers => `
+        <div class="rack-tier">
+          <div class="rack-items-row">
+            ${tierPapers.map(paper => {
+              const recs = getRecordsForShelfItem(paper);
+              return `
+                <button type="button" class="periodical-card" style="--paper-color:${escapeHtml(paper.color || "#1E40AF")};"
+                        onclick="openShelfDetail('${paper.id}')" title="点击按时间顺序索引阅读足迹">
+                  <div class="periodical-masthead">
+                    <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(paper.publisher || "报社")}</span>
+                    <span>${paper.status === "finished" ? "✓" : "●"}</span>
+                  </div>
+                  <div class="periodical-body">
+                    <div>
+                      <span style="font-size:10px;font-weight:700;color:${escapeHtml(paper.color || "#1E40AF")};">${escapeHtml(paper.category || "报刊")}</span>
+                      <div class="periodical-name">${escapeHtml(paper.title)}</div>
+                    </div>
+                    <div class="periodical-lines">
+                      <span style="width:92%;"></span>
+                      <span style="width:74%;"></span>
+                    </div>
+                    <div class="periodical-meta">
+                      <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">🗓 ${escapeHtml(paper.issueTime || "最新一期")}</span>
+                      <span style="flex-shrink:0;font-weight:700;">${recs.length}条</span>
+                    </div>
+                  </div>
+                </button>
+              `;
+            }).join("")}
+          </div>
+          <div class="rack-front-rail"></div>
+        </div>
+      `).join("");
+    }
+
+    /* ---------- 添加 / 编辑书架与报刊架弹窗逻辑 ---------- */
+    function renderShelfColorPicker(selectedColor) {
+      document.getElementById("shelfColorVal").value = selectedColor;
+      document.getElementById("shelfColorPicker").innerHTML = SHELF_COLORS.map(c => `
+        <button type="button" class="color-swatch-btn ${c === selectedColor ? "selected" : ""}"
+                style="background:${c};" onclick="renderShelfColorPicker('${c}')" aria-label="选择颜色 ${c}"></button>
+      `).join("");
+    }
+
+    function populateShelfCategories(type, selectedCat) {
+      const defaults = type === "book" ? BOOK_CATEGORIES : PERIODICAL_CATEGORIES;
+      const existingCustom = state.shelfItems
+        .filter(i => i.type === type && i.category && !defaults.includes(i.category))
+        .map(i => i.category);
+      const list = [...new Set([...defaults, ...existingCustom])];
+
+      const selectEl = document.getElementById("shelfCategorySelect");
+      selectEl.innerHTML = list.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join("")
+        + `<option value="__custom__">＋ 自定义新类别...</option>`;
+
+      if (selectedCat && list.includes(selectedCat)) {
+        selectEl.value = selectedCat;
+      } else if (selectedCat) {
+        selectEl.value = "__custom__";
+        document.getElementById("shelfCustomCategory").value = selectedCat;
+      } else {
+        selectEl.value = list[0];
+      }
+      toggleCustomCategoryInput();
+    }
+
+    function toggleCustomCategoryInput() {
+      const isCustom = document.getElementById("shelfCategorySelect").value === "__custom__";
+      document.getElementById("customCategoryWrap").classList.toggle("hidden", !isCustom);
+    }
+
+    function setShelfFormType(type, keepCategory) {
+      document.getElementById("shelfItemType").value = type;
+      document.getElementById("shelfTypeBookBtn").classList.toggle("active", type === "book");
+      document.getElementById("shelfTypePaperBtn").classList.toggle("active", type === "periodical");
+      document.getElementById("bookFieldsWrap").classList.toggle("hidden", type !== "book");
+      document.getElementById("periodicalFieldsWrap").classList.toggle("hidden", type !== "periodical");
+
+      const isEdit = Boolean(document.getElementById("shelfEditId").value);
+      document.getElementById("shelfModalTitle").textContent = isEdit
+        ? (type === "book" ? "✏️ 编辑书籍信息" : "✏️ 编辑报刊信息")
+        : (type === "book" ? "📚 加入书架（新书籍）" : "📰 加入报刊架（新报刊）");
+      document.getElementById("shelfSubmitBtn").textContent = isEdit
+        ? "保存修改"
+        : (type === "book" ? "放入书架" : "放入报刊架");
+
+      if (!keepCategory) {
+        populateShelfCategories(type);
+      }
+    }
+
+    function openShelfModal(type, itemId) {
+      const existing = itemId ? state.shelfItems.find(i => i.id === itemId) : null;
+      const targetType = existing ? existing.type : (type || "book");
+
+      document.getElementById("shelfEditId").value = existing ? existing.id : "";
+      document.getElementById("shelfBookTitle").value = existing && existing.type === "book" ? existing.title : "";
+      document.getElementById("shelfBookAuthor").value = existing && existing.type === "book" ? existing.author : "";
+      document.getElementById("shelfPaperPublisher").value = existing && existing.type === "periodical" ? existing.publisher : "";
+      document.getElementById("shelfPaperName").value = existing && existing.type === "periodical" ? existing.title : "";
+      document.getElementById("shelfPaperTime").value = existing && existing.type === "periodical" ? existing.issueTime : getTodayStr();
+      document.getElementById("shelfStatusSelect").value = existing ? existing.status : "reading";
+      document.getElementById("shelfCustomCategory").value = "";
+
+      setShelfFormType(targetType, true);
+      populateShelfCategories(targetType, existing ? existing.category : null);
+      renderShelfColorPicker(existing ? existing.color : (targetType === "book" ? "#34693F" : "#1E40AF"));
+
+      openModal("shelfModal");
+    }
+
+    function saveShelfItem(event) {
+      event.preventDefault();
+      const editId = document.getElementById("shelfEditId").value;
+      const type = document.getElementById("shelfItemType").value;
+      const status = document.getElementById("shelfStatusSelect").value;
+      const color = document.getElementById("shelfColorVal").value || "#34693F";
+
+      let category = document.getElementById("shelfCategorySelect").value;
+      if (category === "__custom__") {
+        category = document.getElementById("shelfCustomCategory").value.trim() || (type === "book" ? "其他书籍" : "其他报刊");
+      }
+
+      let title = "";
+      let author = "";
+      let publisher = "";
+      let issueTime = "";
+
+      if (type === "book") {
+        title = document.getElementById("shelfBookTitle").value.trim();
+        author = document.getElementById("shelfBookAuthor").value.trim();
+        if (!title) {
+          showSnackbar("请输入正在读的书籍名称");
+          return;
+        }
+        if (!author) {
+          showSnackbar("请输入书籍作者");
+          return;
+        }
+      } else {
+        publisher = document.getElementById("shelfPaperPublisher").value.trim();
+        title = document.getElementById("shelfPaperName").value.trim();
+        issueTime = document.getElementById("shelfPaperTime").value.trim();
+        if (!publisher || !title || !issueTime) {
+          showSnackbar("请完整填写报社名称、报刊名字和时间");
+          return;
+        }
+      }
+
+      if (editId) {
+        const idx = state.shelfItems.findIndex(i => i.id === editId);
+        if (idx !== -1) {
+          state.shelfItems[idx] = {
+            ...state.shelfItems[idx],
+            type, title, author, publisher, issueTime, category, status, color
+          };
+        }
+      } else {
+        state.shelfItems.unshift({
+          id: "shelf_" + Date.now(),
+          type,
+          title,
+          author,
+          publisher,
+          issueTime,
+          category,
+          status,
+          color,
+          createdAt: getTodayStr()
+        });
+      }
+
+      persistData();
+      closeModal("shelfModal");
+      if (state.activeTab === "bookshelf") {
+        renderBookshelfTab();
+      }
+      if (editId && state.currentDetailItemId === editId && document.getElementById("shelfDetailModal").classList.contains("open")) {
+        openShelfDetail(editId);
+      }
+      showSnackbar(editId
+        ? "已更新作品信息"
+        : (type === "book" ? `《${title.replace(/[《》]/g, "")}》已摆上书架！` : `《${title.replace(/[《》]/g, "")}》已上架报刊架！`));
+    }
+
+    /* ---------- 作品详情与时间顺序阅读索引（何时何地读完） ---------- */
+    function openShelfDetail(itemId) {
+      const item = state.shelfItems.find(i => i.id === itemId);
+      if (!item) return;
+      state.currentDetailItemId = itemId;
+
+      document.getElementById("detailItemTitle").textContent =
+        `${item.type === "book" ? "📚" : "📰"} ${item.title}`;
+      document.getElementById("detailItemSub").textContent = item.type === "book"
+        ? `作者：${item.author || "未填"} · 类别：${item.category}`
+        : `报社：${item.publisher || "未填"} · 刊期/时间：${item.issueTime || "未填"} · 类别：${item.category}`;
+
+      document.getElementById("detailToggleStatusBtn").textContent =
+        item.status === "finished" ? "改为在读" : "标记已读完";
+
+      // 按时间顺序（日期 + 开始时间）整理全部阅读记录
+      const matched = getRecordsForShelfItem(item).sort((a, b) => {
+        const cmp = `${a.date} ${a.startTime || "00:00"}`.localeCompare(`${b.date} ${b.startTime || "00:00"}`);
+        return state.detailSortAsc ? cmp : -cmp;
+      });
+
+      const ascList = [...matched].sort((a, b) =>
+        `${a.date} ${a.startTime || "00:00"}`.localeCompare(`${b.date} ${b.startTime || "00:00"}`)
+      );
+      const totalMins = ascList.reduce((s, r) => s + Number(r.duration || 0), 0);
+      const totalPages = ascList.reduce((s, r) => s + Number(r.pages || 0), 0);
+
+      // 查找最近一次标记为“已读完”的记录，或若作品状态为已读完则取最后一次阅读记录
+      const explicitFinish = [...ascList].reverse().find(r => r.isFinished);
+      const finishRec = explicitFinish || (item.status === "finished" && ascList.length > 0 ? ascList[ascList.length - 1] : null);
+
+      const banner = document.getElementById("detailCompletionBanner");
+      if (finishRec) {
+        const whereText = finishRec.location ? `在 <strong>📍 ${escapeHtml(finishRec.location)}</strong>` : `（未填写地点）`;
+        banner.innerHTML = `
+          🎉 <strong>读完印记：</strong>你于 <strong>${finishRec.date} ${escapeHtml(finishRec.startTime || "")}${finishRec.endTime ? "-" + escapeHtml(finishRec.endTime) : ""}</strong> ${whereText} 读完了这部作品。<br/>
+          <span style="font-size:12px;color:var(--on-surface-variant);">累计阅读 ${ascList.length} 次 · 共 ${totalMins} 分钟 · ${totalPages} 页</span>
+        `;
+      } else if (ascList.length > 0) {
+        const latest = ascList[ascList.length - 1];
+        const whereText = latest.location ? `在 📍 ${escapeHtml(latest.location)}` : "";
+        banner.innerHTML = `
+          🔖 <strong>正在阅读中：</strong>共记录 ${ascList.length} 次阅读（累计 ${totalMins} 分钟 / ${totalPages} 页），最近一次于 <strong>${latest.date}</strong> ${whereText} 翻阅。
+        `;
+      } else {
+        banner.innerHTML = `
+          📖 尚未关联阅读时间记录。点击下方 <strong>“＋ 记录本次阅读 / 读完”</strong>，即可记录阅读日期、时间段与可选地点。
+        `;
+      }
+
+      document.getElementById("detailSortToggleBtn").textContent = state.detailSortAsc
+        ? "正序：最早 → 最近"
+        : "倒序：最近 → 最早";
+
+      const timelineEl = document.getElementById("detailTimelineList");
+      if (matched.length === 0) {
+        timelineEl.innerHTML = `
+          <div class="empty-state" style="padding:22px 12px;">
+            <div>还没有这部作品的阅读足迹</div>
+            <button class="btn btn-tonal" onclick="logReadingForCurrentShelfItem()">＋ 立即添加一条阅读记录</button>
+          </div>
+        `;
+      } else {
+        timelineEl.innerHTML = matched.map((r, idx) => {
+          const mood = MOODS[r.mood] || MOODS.serene;
+          const isFinNode = r.isFinished || (finishRec && finishRec.id === r.id);
+          return `
+            <div class="timeline-node ${isFinNode ? "finished-node" : ""}">
+              <span class="timeline-dot" style="background:${mood.color};box-shadow:0 0 0 2px ${mood.color};"></span>
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+                <strong style="font-size:13px;">🗓 ${r.date} · ${escapeHtml(r.startTime || "")}-${escapeHtml(r.endTime || "")}</strong>
+                <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+                  ${isFinNode ? `<span class="status-pill achieved" style="font-size:10px;">🎉 读完该作品</span>` : ""}
+                  <span class="mood-tag" style="background:${mood.color};">${mood.emoji} ${mood.name}</span>
+                </div>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;font-size:12px;color:var(--on-surface-variant);align-items:center;">
+                ${r.location
+                  ? `<span class="location-pill">📍 ${escapeHtml(r.location)}</span>`
+                  : `<span style="opacity:0.7;">📍 未记录地点</span>`}
+                <span>📄 ${r.pages} 页</span>
+                <span>⏱ ${r.duration} 分钟</span>
+              </div>
+              ${r.notes ? `<div style="font-size:12px;background:var(--surface);padding:7px 10px;border-radius:8px;line-height:1.5;">${escapeHtml(r.notes)}</div>` : ""}
+              <div style="display:flex;justify-content:flex-end;gap:8px;">
+                <button class="btn btn-text" style="padding:2px 8px;font-size:11px;" onclick="closeModal('shelfDetailModal');jumpToDateFromMedal('${r.date}')">跳至日历当日 →</button>
+                <button class="btn btn-text" style="padding:2px 8px;font-size:11px;" onclick="closeModal('shelfDetailModal');openRecordModal('${r.date}', '${r.id}')">编辑</button>
+              </div>
+            </div>
+          `;
+        }).join("");
+      }
+
+      openModal("shelfDetailModal");
+    }
+
+    function toggleDetailSortOrder() {
+      state.detailSortAsc = !state.detailSortAsc;
+      if (state.currentDetailItemId) openShelfDetail(state.currentDetailItemId);
+    }
+
+    function logReadingForCurrentShelfItem() {
+      const item = state.shelfItems.find(i => i.id === state.currentDetailItemId);
+      if (!item) return;
+      closeModal("shelfDetailModal");
+      openRecordModal(getTodayStr(), null, null, null, null, item);
+    }
+
+    function toggleCurrentShelfItemStatus() {
+      const item = state.shelfItems.find(i => i.id === state.currentDetailItemId);
+      if (!item) return;
+      item.status = item.status === "finished" ? "reading" : "finished";
+      persistData();
+      renderBookshelfTab();
+      openShelfDetail(item.id);
+      showSnackbar(item.status === "finished" ? "已标记为「已读完」" : "已恢复为「正在读」");
+    }
+
+    function editCurrentShelfItem() {
+      const id = state.currentDetailItemId;
+      if (!id) return;
+      closeModal("shelfDetailModal");
+      openShelfModal(null, id);
+    }
+
+    function deleteCurrentShelfItem() {
+      const item = state.shelfItems.find(i => i.id === state.currentDetailItemId);
+      if (!item) return;
+      openConfirmDialog(
+        item.type === "book" ? "移出书架" : "移出报刊架",
+        `确定要将 ${item.title} 移出吗？（日历中的历史阅读记录将会保留）`,
+        () => {
+          state.shelfItems = state.shelfItems.filter(i => i.id !== item.id);
+          persistData();
+          closeModal("shelfDetailModal");
+          renderBookshelfTab();
+          showSnackbar("已移出书架");
+        }
+      );
+    }
+
+    /* ==========================================================================
+       7. TAB 2 渲染：可 3D 翻转的勋章墙 (Badge Wall)
+       ========================================================================== */
+    function buildMedalSvg(tier, durationText) {
+      return `
+        <svg width="112" height="112" viewBox="0 0 120 120" fill="none">
+          <defs>
+            <linearGradient id="grad_${tier.id}" x1="15" y1="15" x2="105" y2="105" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="${tier.secondary}"/>
+              <stop offset="50%" stop-color="${tier.primary}"/>
+              <stop offset="100%" stop-color="${tier.rim}"/>
+            </linearGradient>
+          </defs>
+          <!-- 勋章丝带底尾 -->
+          <path d="M40 92 L32 114 L48 106 L55 116 L58 95 Z" fill="${tier.rim}" opacity="0.82"/>
+          <path d="M80 92 L88 114 L72 106 L65 116 L62 95 Z" fill="${tier.primary}" opacity="0.9"/>
+          <!-- 外圈锯齿星芒 -->
+          <circle cx="60" cy="54" r="44" fill="url(#grad_${tier.id})" stroke="${tier.secondary}" stroke-width="2.5"/>
+          <circle cx="60" cy="54" r="37" fill="none" stroke="#FFFFFF" stroke-width="1.5" stroke-dasharray="6 4" opacity="0.6"/>
+          <!-- 同心树年轮纹路 -->
+          <circle cx="60" cy="54" r="30" fill="${tier.rim}" fill-opacity="0.28" stroke="#FFFFFF" stroke-width="1.6" opacity="0.85"/>
+          <circle cx="60" cy="54" r="22" fill="none" stroke="${tier.secondary}" stroke-width="2" stroke-dasharray="95 16" opacity="0.9"/>
+          <circle cx="60" cy="54" r="14" fill="none" stroke="#FFFFFF" stroke-width="1.4" opacity="0.7"/>
+          <!-- 中央书页与时长 -->
+          <text x="60" y="52" text-anchor="middle" fill="#FFFFFF" font-size="16" font-weight="800">${durationText}</text>
+          <text x="60" y="66" text-anchor="middle" fill="${tier.secondary}" font-size="9" font-weight="700">MINUTES</text>
+        </svg>
+      `;
+    }
+
+    function renderMedalsTab() {
+      const medals = getAllEarnedMedals();
+      document.getElementById("medalCountPill").textContent = `已获 ${medals.length} 枚`;
+
+      // 等级图鉴说明条
+      document.getElementById("tierGuideStrip").innerHTML = [...MEDAL_TIERS].reverse().map(t => `
+        <div class="tier-guide-pill">
+          <span style="width:12px;height:12px;border-radius:50%;background:${t.primary};display:inline-block;"></span>
+          <div>
+            <div style="font-weight:700;">${t.name}</div>
+            <div style="font-size:11px;color:var(--on-surface-variant);">${t.subtitle}</div>
+          </div>
+        </div>
+      `).join("");
+
+      // 筛选按钮
+      const filters = [{ id: "all", label: `全部 (${medals.length})` }].concat(
+        MEDAL_TIERS.map(t => ({
+          id: t.id,
+          label: `${t.name} (${medals.filter(m => m.tier.id === t.id).length})`
+        }))
+      );
+      document.getElementById("medalFilterBar").innerHTML = filters.map(f => `
+        <button class="chip ${state.medalFilter === f.id ? "active" : ""}" onclick="setMedalFilter('${f.id}')">${f.label}</button>
+      `).join("");
+
+      const filtered = state.medalFilter === "all"
+        ? medals
+        : medals.filter(m => m.tier.id === state.medalFilter);
+
+      const grid = document.getElementById("medalGrid");
+      if (filtered.length === 0) {
+        grid.innerHTML = `
+          <div class="card empty-state" style="grid-column:1/-1;">
+            <div style="font-size:40px;">🏅</div>
+            <div>该分类下暂无勋章，完成每日阅读时间挑战即可点亮！</div>
+            <button class="btn btn-primary" onclick="switchTab('calendar');openRecordModal(getTodayStr());">去打卡赢勋章</button>
+          </div>
+        `;
+        return;
+      }
+
+      grid.innerHTML = filtered.map(m => {
+        const isFlipped = state.flippedMedals.has(m.date);
+        const recordsHtml = m.records.map(r => {
+          const mood = MOODS[r.mood] || MOODS.serene;
+          return `
+            <div class="medal-record-mini" style="border-left-color:${mood.color};">
+              <strong>${escapeHtml(r.book)}</strong>
+              <div style="color:var(--on-surface-variant);font-size:11px;">
+                🕒 ${r.startTime}-${r.endTime} · 📄 ${r.pages}页 · ⏱ ${r.duration}分 · ${mood.emoji}${mood.name}
+              </div>
+              ${r.notes ? `<p>“${escapeHtml(r.notes)}”</p>` : ""}
+            </div>
+          `;
+        }).join("");
+
+        return `
+          <div class="medal-scene" onclick="toggleMedalFlip('${m.date}')" role="button" tabindex="0" aria-label="${m.tier.name}，点击翻转查看阅读记录">
+            <div class="medal-card ${isFlipped ? "flipped" : ""}" id="medalCard_${m.date}">
+              <!-- 勋章正面 -->
+              <div class="medal-face medal-front" style="--medal-glow:${m.tier.glow};">
+                <div style="width:100%;display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--on-surface-variant);">
+                  <span>${m.date}</span>
+                  <span class="flip-hint">↻ 点击翻面</span>
+                </div>
+                <div class="medal-svg-wrap">${buildMedalSvg(m.tier, m.totalMins)}</div>
+                <div>
+                  <div class="medal-name" style="color:${m.tier.primary};">${m.tier.name}</div>
+                  <div class="medal-tier-desc">${m.tier.subtitle}</div>
+                </div>
+                <div class="medal-front-footer">
+                  <span>共读 ${m.records.length} 本/次</span>
+                  <span>${m.totalPages} 页 · ${m.totalMins} 分钟</span>
+                </div>
+              </div>
+
+              <!-- 勋章背面：对应阅读记录 -->
+              <div class="medal-face medal-back">
+                <div class="medal-back-header">
+                  <span>📖 ${m.date} 阅读记录</span>
+                  <span style="color:${m.tier.primary};">${m.totalMins}分钟</span>
+                </div>
+                <div class="medal-back-body" onclick="event.stopPropagation()">
+                  ${recordsHtml}
+                </div>
+                <div class="medal-back-footer">
+                  <button class="btn btn-text" style="padding:4px 8px;font-size:12px;" onclick="event.stopPropagation();jumpToDateFromMedal('${m.date}')">在日历中查看 →</button>
+                  <span class="flip-hint">↺ 翻回正面</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function setMedalFilter(filterId) {
+      state.medalFilter = filterId;
+      renderMedalsTab();
+    }
+
+    function toggleMedalFlip(dateStr) {
+      if (state.flippedMedals.has(dateStr)) {
+        state.flippedMedals.delete(dateStr);
+      } else {
+        state.flippedMedals.add(dateStr);
+      }
+      const card = document.getElementById(`medalCard_${dateStr}`);
+      if (card) card.classList.toggle("flipped");
+    }
+
+    function jumpToDateFromMedal(dateStr) {
+      const dt = parseDateStr(dateStr);
+      state.calYear = dt.getFullYear();
+      state.calMonth = dt.getMonth();
+      state.selectedDate = dateStr;
+      switchTab("calendar");
+    }
+
+    /* ==========================================================================
+       8. TAB 3 渲染：周报与月报自动统计 + 纯 SVG 响应式图表
+       ========================================================================== */
+    function setReportPeriod(period) {
+      state.reportPeriod = period;
+      state.reportOffset = 0;
+      document.getElementById("repBtnWeek").classList.toggle("active", period === "week");
+      document.getElementById("repBtnMonth").classList.toggle("active", period === "month");
+      renderReportsTab();
+    }
+
+    function shiftReportOffset(delta) {
+      state.reportOffset += delta;
+      renderReportsTab();
+    }
+
+    function getReportDateSlots() {
+      const now = new Date();
+      const dates = [];
+      let label = "";
+
+      if (state.reportPeriod === "week") {
+        // 计算目标周的周一至周日
+        const dayOfWeek = (now.getDay() + 6) % 7; // 0=周一
+        const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - dayOfWeek + state.reportOffset * 7);
+        const sunday = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + 6);
+        const dayLabels = ["周一", "周二", "周三", "周四", "周五", "周六", "周日"];
+
+        for (let i = 0; i < 7; i++) {
+          const d = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + i);
+          dates.push({
+            dateStr: formatDateStr(d),
+            shortLabel: dayLabels[i],
+            axisSub: `${d.getMonth() + 1}/${d.getDate()}`
+          });
+        }
+        label = `${monday.getMonth() + 1}月${monday.getDate()}日 - ${sunday.getMonth() + 1}月${sunday.getDate()}日`;
+        if (state.reportOffset === 0) label += "（本周）";
+      } else {
+        const target = new Date(now.getFullYear(), now.getMonth() + state.reportOffset, 1);
+        const y = target.getFullYear();
+        const m = target.getMonth();
+        const daysCount = new Date(y, m + 1, 0).getDate();
+        for (let d = 1; d <= daysCount; d++) {
+          dates.push({
+            dateStr: `${y}-${String(m + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`,
+            shortLabel: `${d}`,
+            axisSub: ""
+          });
+        }
+        label = `${y}年${m + 1}月${state.reportOffset === 0 ? "（本月）" : ""}`;
+      }
+
+      return { dates, label };
+    }
+
+    function renderReportsTab() {
+      const { dates, label } = getReportDateSlots();
+      document.getElementById("reportRangeLabel").textContent = label;
+
+      const dayStats = dates.map(slot => {
+        const sum = getDaySummary(slot.dateStr);
+        return { ...slot, ...sum };
+      });
+
+      const periodRecords = dayStats.flatMap(d => d.records);
+      const totalMins = dayStats.reduce((s, d) => s + d.totalMins, 0);
+      const totalPages = dayStats.reduce((s, d) => s + d.totalPages, 0);
+      const activeDays = dayStats.filter(d => d.totalMins > 0).length;
+      const achievedDays = dayStats.filter(d => d.achieved).length;
+      const achieveRate = dates.length > 0 ? Math.round((achievedDays / dates.length) * 100) : 0;
+
+      // KPI 卡片
+      document.getElementById("reportKpiGrid").innerHTML = `
+        <div class="kpi-card">
+          <span class="kpi-value">${totalMins}<small style="font-size:13px;font-weight:600;"> 分钟</small></span>
+          <span class="kpi-label">总阅读时长（约 ${(totalMins / 60).toFixed(1)} 小时）</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-value">${totalPages}<small style="font-size:13px;font-weight:600;"> 页</small></span>
+          <span class="kpi-label">总阅读页数（涉及 ${new Set(periodRecords.map(r => r.book)).size} 本书）</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-value">${activeDays}<small style="font-size:13px;font-weight:600;"> / ${dates.length} 天</small></span>
+          <span class="kpi-label">阅读打卡天数</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-value">${achievedDays}<small style="font-size:13px;font-weight:600;"> 枚</small></span>
+          <span class="kpi-label">获章天数（达标率 ${achieveRate}%）</span>
+        </div>
+      `;
+
+      // 自动生成文字阅读小结
+      renderReportInsight(periodRecords, dayStats, totalMins, totalPages, achievedDays);
+
+      // 渲染三组图表
+      renderDurationBarChart(dayStats);
+      renderMoodDonutChart(periodRecords);
+      renderPagesLineChart(dayStats);
+    }
+
+    function renderReportInsight(records, dayStats, totalMins, totalPages, achievedDays) {
+      const box = document.getElementById("reportInsightBox");
+      const periodName = state.reportPeriod === "week" ? "本周" : "本月";
+
+      if (records.length === 0) {
+        box.innerHTML = `${periodName}还没有留下阅读年轮。不妨挑选一本心仪的书，设定 15–30 分钟小目标，开启一段静心阅读旅程吧！`;
+        return;
+      }
+
+      // 统计投入时间最多的书籍
+      const bookMins = {};
+      const moodCounts = {};
+      const slotBuckets = { "清晨 (05-11点)": 0, "午后 (11-18点)": 0, "夜晚 (18-24点)": 0, "深夜 (00-05点)": 0 };
+
+      records.forEach(r => {
+        bookMins[r.book] = (bookMins[r.book] || 0) + Number(r.duration || 0);
+        moodCounts[r.mood] = (moodCounts[r.mood] || 0) + 1;
+        const h = parseInt((r.startTime || "20:00").split(":")[0], 10);
+        if (h >= 5 && h < 11) slotBuckets["清晨 (05-11点)"]++;
+        else if (h >= 11 && h < 18) slotBuckets["午后 (11-18点)"]++;
+        else if (h >= 18) slotBuckets["夜晚 (18-24点)"]++;
+        else slotBuckets["深夜 (00-05点)"]++;
+      });
+
+      const topBook = Object.entries(bookMins).sort((a, b) => b[1] - a[1])[0];
+      const topMoodKey = Object.entries(moodCounts).sort((a, b) => b[1] - a[1])[0][0];
+      const topMood = MOODS[topMoodKey] || MOODS.serene;
+      const topSlot = Object.entries(slotBuckets).sort((a, b) => b[1] - a[1])[0][0];
+      const bestDay = [...dayStats].sort((a, b) => b.totalMins - a.totalMins)[0];
+
+      box.innerHTML = `
+        在${periodName}的时光里，你一共刻录了 <strong>${totalMins} 分钟</strong> 的阅读年轮，翻阅了 <strong>${totalPages} 页</strong> 文字，收获了 <strong>${achievedDays} 枚</strong> 挑战勋章。<br/>
+        你最常在 <strong>${topSlot}</strong> 与书相伴，投入时间最多的书目是 <strong>${escapeHtml(topBook[0])}</strong>（${topBook[1]} 分钟）；
+        阅读主色调是 <strong style="color:${topMood.color};">${topMood.emoji} ${topMood.name}</strong>，其中 <strong>${bestDay.dateStr}</strong> 是你最专注的一天（${bestDay.totalMins} 分钟）。继续保持这份阅读韵律！
+      `;
+    }
+
+    function renderDurationBarChart(dayStats) {
+      const container = document.getElementById("durationBarChart");
+      const isWeek = state.reportPeriod === "week";
+      const svgW = isWeek ? 640 : 760;
+      const svgH = 230;
+      const pad = { top: 24, right: 20, bottom: 42, left: 42 };
+      const plotW = svgW - pad.left - pad.right;
+      const plotH = svgH - pad.top - pad.bottom;
+
+      const maxVal = Math.max(state.dailyGoal * 1.25, ...dayStats.map(d => d.totalMins), 40);
+      const goalY = pad.top + plotH * (1 - state.dailyGoal / maxVal);
+      const stepX = plotW / dayStats.length;
+      const barW = Math.max(8, Math.min(38, stepX * 0.56));
+
+      // Y 轴参考网格
+      const yTicks = [0, Math.round(maxVal * 0.5), Math.round(maxVal)];
+      const gridLines = yTicks.map(v => {
+        const y = pad.top + plotH * (1 - v / maxVal);
+        return `
+          <line x1="${pad.left}" y1="${y}" x2="${svgW - pad.right}" y2="${y}" stroke="var(--outline-variant)" stroke-width="1" opacity="0.5"/>
+          <text x="${pad.left - 8}" y="${y + 4}" text-anchor="end" font-size="11" fill="var(--on-surface-variant)">${v}</text>
+        `;
+      }).join("");
+
+      const bars = dayStats.map((d, i) => {
+        const h = (d.totalMins / maxVal) * plotH;
+        const x = pad.left + i * stepX + (stepX - barW) / 2;
+        const y = pad.top + plotH - h;
+        const fillColor = d.moods.length > 0 ? MOODS[d.moods[0]].color : "var(--primary)";
+        const showLabel = isWeek || i % 3 === 0 || i === dayStats.length - 1;
+
+        return `
+          <g>
+            <rect x="${x}" y="${y}" width="${barW}" height="${Math.max(h, d.totalMins > 0 ? 4 : 0)}" rx="${isWeek ? 6 : 3}"
+                  fill="${fillColor}" opacity="${d.achieved ? 0.95 : 0.65}">
+              <title>${d.dateStr}：${d.totalMins} 分钟 / ${d.totalPages} 页</title>
+            </rect>
+            ${d.totalMins > 0 && isWeek ? `<text x="${x + barW / 2}" y="${y - 6}" text-anchor="middle" font-size="11" font-weight="700" fill="var(--on-surface)">${d.totalMins}m</text>` : ""}
+            ${showLabel ? `<text x="${x + barW / 2}" y="${svgH - 22}" text-anchor="middle" font-size="11" fill="var(--on-surface-variant)">${d.shortLabel}</text>` : ""}
+            ${isWeek ? `<text x="${x + barW / 2}" y="${svgH - 7}" text-anchor="middle" font-size="10" fill="var(--outline)">${d.axisSub}</text>` : ""}
+          </g>
+        `;
+      }).join("");
+
+      container.innerHTML = `
+        <svg viewBox="0 0 ${svgW} ${svgH}" width="100%" style="min-width:${isWeek ? 320 : 520}px;display:block;">
+          ${gridLines}
+          ${bars}
+          <!-- 每日挑战目标虚线 -->
+          <line x1="${pad.left}" y1="${goalY}" x2="${svgW - pad.right}" y2="${goalY}" stroke="var(--danger)" stroke-width="1.8" stroke-dasharray="6 4"/>
+          <text x="${svgW - pad.right}" y="${goalY - 6}" text-anchor="end" font-size="11" font-weight="700" fill="var(--danger)">目标 ${state.dailyGoal}m</text>
+        </svg>
+      `;
+    }
+
+    function renderMoodDonutChart(records) {
+      const container = document.getElementById("moodDonutChart");
+      if (records.length === 0) {
+        container.innerHTML = `<div class="empty-state" style="padding:24px;">暂无心情统计数据</div>`;
+        return;
+      }
+
+      const counts = {};
+      records.forEach(r => {
+        counts[r.mood] = (counts[r.mood] || 0) + 1;
+      });
+      const entries = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+      const total = records.length;
+      const radius = 56;
+      const circum = 2 * Math.PI * radius;
+      let accOffset = 0;
+
+      const arcs = entries.map(([moodKey, count]) => {
+        const mood = MOODS[moodKey] || MOODS.serene;
+        const frac = count / total;
+        const dash = frac * circum;
+        const svgArc = `
+          <circle cx="76" cy="76" r="${radius}" fill="none" stroke="${mood.color}" stroke-width="20"
+                  stroke-dasharray="${dash} ${circum - dash}" stroke-dashoffset="${-accOffset}"
+                  transform="rotate(-90 76 76)">
+            <title>${mood.name}：${count} 次 (${Math.round(frac * 100)}%)</title>
+          </circle>
+        `;
+        accOffset += dash;
+        return svgArc;
+      }).join("");
+
+      const legendHtml = entries.map(([moodKey, count]) => {
+        const mood = MOODS[moodKey] || MOODS.serene;
+        const pct = Math.round((count / total) * 100);
+        return `
+          <div class="donut-legend-row">
+            <span style="display:flex;align-items:center;gap:6px;">
+              <span class="mood-swatch" style="background:${mood.color};"></span>
+              <span>${mood.emoji} ${mood.name}</span>
+            </span>
+            <strong>${count}次 (${pct}%)</strong>
+          </div>
+        `;
+      }).join("");
+
+      container.innerHTML = `
+        <div class="donut-layout">
+          <svg width="152" height="152" viewBox="0 0 152 152">
+            ${arcs}
+            <text x="76" y="72" text-anchor="middle" font-size="22" font-weight="800" fill="var(--on-surface)">${total}</text>
+            <text x="76" y="90" text-anchor="middle" font-size="11" fill="var(--on-surface-variant)">阅读次数</text>
+          </svg>
+          <div class="donut-legend">${legendHtml}</div>
+        </div>
+      `;
+    }
+
+    function renderPagesLineChart(dayStats) {
+      const container = document.getElementById("pagesLineChart");
+      const svgW = 460;
+      const svgH = 195;
+      const pad = { top: 20, right: 18, bottom: 32, left: 38 };
+      const plotW = svgW - pad.left - pad.right;
+      const plotH = svgH - pad.top - pad.bottom;
+
+      const maxPages = Math.max(...dayStats.map(d => d.totalPages), 20);
+      const points = dayStats.map((d, i) => {
+        const x = pad.left + (dayStats.length === 1 ? plotW / 2 : (i / (dayStats.length - 1)) * plotW);
+        const y = pad.top + plotH * (1 - d.totalPages / maxPages);
+        return { x, y, ...d };
+      });
+
+      const polylineStr = points.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ");
+      const areaStr = `${pad.left},${pad.top + plotH} ${polylineStr} ${points[points.length - 1].x.toFixed(1)},${pad.top + plotH}`;
+
+      const dots = points.map((p, i) => {
+        const showTick = state.reportPeriod === "week" || i % 5 === 0 || i === points.length - 1;
+        return `
+          ${p.totalPages > 0 ? `<circle cx="${p.x}" cy="${p.y}" r="4" fill="var(--primary)" stroke="var(--surface)" stroke-width="2"><title>${p.dateStr}：${p.totalPages} 页</title></circle>` : ""}
+          ${showTick ? `<text x="${p.x}" y="${svgH - 10}" text-anchor="middle" font-size="10" fill="var(--on-surface-variant)">${p.shortLabel}</text>` : ""}
+        `;
+      }).join("");
+
+      container.innerHTML = `
+        <svg viewBox="0 0 ${svgW} ${svgH}" width="100%" style="min-width:280px;display:block;">
+          <defs>
+            <linearGradient id="pagesAreaGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="var(--primary)" stop-opacity="0.32"/>
+              <stop offset="100%" stop-color="var(--primary)" stop-opacity="0.02"/>
+            </linearGradient>
+          </defs>
+          <line x1="${pad.left}" y1="${pad.top}" x2="${svgW - pad.right}" y2="${pad.top}" stroke="var(--outline-variant)" stroke-width="1" opacity="0.45"/>
+          <line x1="${pad.left}" y1="${pad.top + plotH}" x2="${svgW - pad.right}" y2="${pad.top + plotH}" stroke="var(--outline-variant)" stroke-width="1"/>
+          <text x="${pad.left - 6}" y="${pad.top + 4}" text-anchor="end" font-size="10" fill="var(--on-surface-variant)">${maxPages}</text>
+          <text x="${pad.left - 6}" y="${pad.top + plotH + 4}" text-anchor="end" font-size="10" fill="var(--on-surface-variant)">0</text>
+          <polygon points="${areaStr}" fill="url(#pagesAreaGrad)"/>
+          <polyline points="${polylineStr}" fill="none" stroke="var(--primary)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+          ${dots}
+        </svg>
+      `;
+    }
+
+    /* ==========================================================================
+       9. TAB 4 渲染：历代外观选择器与目标滑块
+       ========================================================================== */
+    function renderSettingsTab() {
+      renderEraSelector();
+      document.getElementById("settingGoalRange").value = state.dailyGoal;
+      document.getElementById("settingGoalLabel").textContent = `${state.dailyGoal} 分钟`;
+      applyAppearance();
+    }
+
+    function renderEraSelector() {
+      document.getElementById("eraGrid").innerHTML = ANDROID_ERAS.map(era => `
+        <button type="button" class="era-option ${state.era === era.id ? "active" : ""}" onclick="setAndroidEra('${era.id}')">
+          <div class="era-preview-bar" style="background:${era.barBg};color:${era.barFg};border:1px solid rgba(128,128,128,0.22);">
+            <span>阅年轮</span>
+            <span style="padding:2px 8px;border-radius:999px;background:${era.accent};color:#fff;font-size:10px;">${era.tag}</span>
+          </div>
+          <div>
+            <div class="era-title">${era.name}</div>
+            <div class="era-desc">${era.desc}</div>
+          </div>
+        </button>
+      `).join("");
+    }
+
+    function updateGoalSlider(val) {
+      const mins = Number(val);
+      state.dailyGoal = mins;
+      document.getElementById("settingGoalLabel").textContent = `${mins} 分钟`;
+      persistData();
+      renderTodayChallenge();
+    }
+
+    /* ==========================================================================
+       10. 弹窗交互：新增/编辑阅读记录、时间段自动换算、达标推送触发
+       ========================================================================== */
+    function renderMoodPicker(selectedMood) {
+      document.getElementById("recMood").value = selectedMood;
+      document.getElementById("moodPicker").innerHTML = Object.values(MOODS).map(m => `
+    function openRecordModal(defaultDate, recordId, prefillMins, prefillStart, prefillEnd, prefillShelfItem) {
+      const dateStr = defaultDate || state.selectedDate || getTodayStr();
+      const existing = recordId ? state.records.find(r => r.id === recordId) : null;
+
+      // 填充书架与报刊架的快捷输入提示列表
+      const datalist = document.getElementById("shelfBookSuggestions");
+      if (datalist) {
+        datalist.innerHTML = state.shelfItems.map(i => `<option value="${escapeHtml(i.title)}"></option>`).join("");
+      }
+
+      document.getElementById("recordModalTitle").textContent = existing ? "✏️ 编辑阅读记录" : "📖 添加阅读记录";
+      document.getElementById("recId").value = existing ? existing.id : "";
+      document.getElementById("recShelfItemId").value = existing ? (existing.shelfItemId || "") : (prefillShelfItem ? prefillShelfItem.id : "");
+      document.getElementById("recBook").value = existing ? existing.book : (prefillShelfItem ? prefillShelfItem.title : "");
+      document.getElementById("recDate").value = existing ? existing.date : dateStr;
+      document.getElementById("recLocation").value = existing ? (existing.location || "") : "";
+      document.getElementById("recStart").value = existing ? existing.startTime : (prefillStart || "20:00");
+      document.getElementById("recEnd").value = existing ? existing.endTime : (prefillEnd || "20:35");
+      document.getElementById("recPages").value = existing ? existing.pages : 25;
+      document.getElementById("recDuration").value = existing ? existing.duration : (prefillMins || 35);
+      document.getElementById("recNotes").value = existing ? existing.notes : "";
+      document.getElementById("recFinished").checked = existing ? Boolean(existing.isFinished) : false;
+      renderMoodPicker(existing ? existing.mood : "serene");
+
+      openModal("recordModal");
+    }
+
+    function applySlotPreset(startStr, mins) {
+      document.getElementById("recStart").value = startStr;
+      document.getElementById("recDuration").value = mins;
+      syncEndTimeFromDuration();
+    }
+
+    function syncDurationFromTimes() {
+      const s = document.getElementById("recStart").value;
+      const e = document.getElementById("recEnd").value;
+      if (!s || !e) return;
+      const [sh, sm] = s.split(":").map(Number);
+      const [eh, em] = e.split(":").map(Number);
+      let diff = (eh * 60 + em) - (sh * 60 + sm);
+      if (diff <= 0) diff += 24 * 60;
+      document.getElementById("recDuration").value = Math.max(1, diff);
+    }
+
+    function syncEndTimeFromDuration() {
+      const s = document.getElementById("recStart").value;
+      const mins = parseInt(document.getElementById("recDuration").value, 10);
+      if (!s || isNaN(mins) || mins <= 0) return;
+      const [sh, sm] = s.split(":").map(Number);
+      const total = (sh * 60 + sm + mins) % (24 * 60);
+      const eh = String(Math.floor(total / 60)).padStart(2, "0");
+      const em = String(total % 60).padStart(2, "0");
+      document.getElementById("recEnd").value = `${eh}:${em}`;
+    }
+
+    function saveReadingRecord(event) {
+      event.preventDefault();
+      const id = document.getElementById("recId").value;
+      const shelfItemId = document.getElementById("recShelfItemId").value;
+      const dateStr = document.getElementById("recDate").value;
+      const book = document.getElementById("recBook").value.trim();
+      const location = document.getElementById("recLocation").value.trim();
+      const startTime = document.getElementById("recStart").value;
+      const endTime = document.getElementById("recEnd").value;
+      const pages = Math.max(1, parseInt(document.getElementById("recPages").value, 10) || 1);
+      const duration = Math.max(1, parseInt(document.getElementById("recDuration").value, 10) || 1);
+      const mood = document.getElementById("recMood").value || "serene";
+      const notes = document.getElementById("recNotes").value.trim();
+      const isFinished = document.getElementById("recFinished").checked;
+
+      if (!book || !dateStr) return;
+
+      // 保存前先记录该日之前的达标状态与勋章档位
+      const beforeSum = getDaySummary(dateStr);
+
+      // 自动匹配书架或报刊架中的对应作品
+      const matchedShelfItem = state.shelfItems.find(i =>
+        (shelfItemId && i.id === shelfItemId) || normalizeWorkTitle(i.title) === normalizeWorkTitle(book)
+      );
+      const linkedShelfId = matchedShelfItem ? matchedShelfItem.id : (shelfItemId || "");
+
+      if (id) {
+        const idx = state.records.findIndex(r => r.id === id);
+        if (idx !== -1) {
+          state.records[idx] = {
+            id, date: dateStr, startTime, endTime, book, pages, duration, mood, notes,
+            location, isFinished, shelfItemId: linkedShelfId
+          };
+        }
+      } else {
+        state.records.push({
+          id: "rec_" + Date.now(),
+          date: dateStr,
+          startTime,
+          endTime,
+          book,
+          pages,
+          duration,
+          mood,
+          notes,
+          location,
+          isFinished,
+          shelfItemId: linkedShelfId
+        });
+      }
+
+      // 若本次勾选“已读完”，同步将书架/报刊架上对应作品更新为已读完
+      if (isFinished && matchedShelfItem) {
+        matchedShelfItem.status = "finished";
+      }
+
+      // 定位日历到该记录日期
+      const dt = parseDateStr(dateStr);
+      state.calYear = dt.getFullYear();
+      state.calMonth = dt.getMonth();
+      state.selectedDate = dateStr;
+
+      // 校验是否新达成每日挑战或晋升至更高时长勋章
+      const afterSum = getDaySummary(dateStr);
+      const newlyAchieved = !beforeSum.achieved && afterSum.achieved;
+      const upgradedTier = beforeSum.achieved && afterSum.achieved && beforeSum.tier.id !== afterSum.tier.id && afterSum.totalMins > beforeSum.totalMins;
+
+      if (newlyAchieved || upgradedTier) {
+        if (!state.achievedDates.includes(dateStr)) {
+          state.achievedDates.push(dateStr);
+        }
+        const now = new Date();
+        const timeStr = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+        const title = upgradedTier
+          ? `勋章晋升 · 解锁「${afterSum.tier.name}」`
+          : `每日挑战达成 · 获得「${afterSum.tier.name}」`;
+        const msg = `${dateStr} 累计阅读 ${afterSum.totalMins} 分钟（共 ${afterSum.totalPages} 页），新勋章已存入勋章墙，可翻面查看阅读记录！`;
+
+        state.notifications.unshift({
+          id: "ntf_" + Date.now(),
+          date: dateStr,
+          title,
+          message: msg,
+          timeLabel: `今天 ${timeStr}`,
+          read: false
+        });
+
+        triggerAchievementPush(title, msg, afterSum.tier);
+      } else {
+        showSnackbar(id ? "阅读记录已更新" : "打卡成功，年轮又厚了一圈！");
+      }
+
+      persistData();
+      closeModal("recordModal");
+      updateNotifBadge();
+      switchTab(state.activeTab);
+    }
+
+    function confirmDeleteRecord(recordId) {
+      openConfirmDialog("删除阅读记录", "确定要删除这条阅读记录吗？如果删除后当日总时长低于挑战目标，对应勋章也会同步撤回。", () => {
+        state.records = state.records.filter(r => r.id !== recordId);
+        persistData();
+        renderCalendarTab();
+        showSnackbar("已删除阅读记录");
+      });
+    }
+
+    /* ==========================================================================
+       11. 专注阅读计时器 (自动填充起止时间与时长)
+       ========================================================================== */
+    function startReadingTimer() {
+      if (state.timerRunning) return;
+      state.timerRunning = true;
+      state.timerStartMs = Date.now();
+      document.getElementById("liveTimerBanner").classList.remove("hidden");
+      document.getElementById("startTimerBtn").classList.add("hidden");
+
+      const updateTick = () => {
+        const secs = Math.floor((Date.now() - state.timerStartMs) / 1000);
+        const mm = String(Math.floor(secs / 60)).padStart(2, "0");
+        const ss = String(secs % 60).padStart(2, "0");
+        document.getElementById("liveTimerDisplay").textContent = `${mm}:${ss}`;
+      };
+      updateTick();
+      state.timerInterval = setInterval(updateTick, 1000);
+      showSnackbar("专注阅读计时已开始");
+    }
+
+    function finishReadingTimer() {
+      if (!state.timerRunning) return;
+      const startDt = new Date(state.timerStartMs);
+      const endDt = new Date();
+      const mins = Math.max(1, Math.round((endDt - startDt) / 60000));
+      const fmt = d => `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+
+      cancelReadingTimer(true);
+      openRecordModal(getTodayStr(), null, mins, fmt(startDt), fmt(endDt));
+    }
+
+    function cancelReadingTimer(silent) {
+      clearInterval(state.timerInterval);
+      state.timerRunning = false;
+      state.timerStartMs = null;
+      document.getElementById("liveTimerBanner").classList.add("hidden");
+      document.getElementById("startTimerBtn").classList.remove("hidden");
+      if (!silent) showSnackbar("已取消本次计时");
+    }
+
+    /* ==========================================================================
+       12. 推送通知系统 (Heads-Up 横幅 + 浏览器原生 Notification + 通知中心)
+       ========================================================================== */
+    function triggerAchievementPush(title, msg, tier) {
+      const pushEl = document.getElementById("androidPush");
+      document.getElementById("pushTitle").textContent = title;
+      document.getElementById("pushMsg").textContent = msg;
+      document.getElementById("pushIconWrap").innerHTML = `<span style="font-size:22px;">🏅</span>`;
+      if (tier) {
+        document.getElementById("pushIconWrap").style.background = tier.primary;
+        document.getElementById("pushIconWrap").style.color = "#fff";
+      }
+
+      pushEl.classList.add("show");
+      clearTimeout(state.pushTimeout);
+      state.pushTimeout = setTimeout(() => {
+        pushEl.classList.remove("show");
+      }, 6500);
+
+      // 若用户已授权浏览器通知，同步推送系统级消息
+      try {
+        if ("Notification" in window && Notification.permission === "granted") {
+          new Notification(title, { body: msg });
+        }
+      } catch (err) {
+        // 沙盒环境忽略系统通知异常
+      }
+    }
+
+    document.getElementById("pushViewMedalBtn").onclick = () => {
+      document.getElementById("androidPush").classList.remove("show");
+      switchTab("medals");
+    };
+    document.getElementById("pushDismissBtn").onclick = () => {
+      document.getElementById("androidPush").classList.remove("show");
+    };
+
+    function requestSystemNotificationPermission() {
+      try {
+        if (!("Notification" in window)) {
+          showSnackbar("当前环境不支持系统通知，将使用应用内原生推送横幅");
+          return;
+        }
+        Notification.requestPermission().then(res => {
+          showSnackbar(res === "granted" ? "已开启系统级达标推送权限！" : "未授予系统通知，将使用应用内原生横幅");
+        });
+      } catch (err) {
+        showSnackbar("已启用应用内原生安卓推送横幅");
+      }
+    }
+
+    function testPushNotification() {
+      const tier = getMedalTierForDuration(Math.max(state.dailyGoal, 60));
+      triggerAchievementPush(
+        `测试推送 · 获得「${tier.name}」`,
+        `每日 ${state.dailyGoal} 分钟阅读挑战已达成！点击下方立即前往勋章墙翻转查看。`,
+        tier
+      );
+    }
+
+    function updateNotifBadge() {
+      const unread = state.notifications.filter(n => !n.read).length;
+      const badge = document.getElementById("notifBadge");
+      if (unread > 0) {
+        badge.textContent = unread > 9 ? "9+" : String(unread);
+        badge.classList.remove("hidden");
+      } else {
+        badge.classList.add("hidden");
+      }
+    }
+
+    function openNotificationCenter() {
+      state.notifications.forEach(n => { n.read = true; });
+      persistData();
+      updateNotifBadge();
+
+      const listEl = document.getElementById("notifList");
+      if (state.notifications.length === 0) {
+        listEl.innerHTML = `<div class="empty-state" style="padding:20px;">暂无推送消息</div>`;
+      } else {
+        listEl.innerHTML = state.notifications.map(n => `
+          <div class="notif-item">
+            <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--on-surface-variant);">
+              <span>🏅 达标推送</span>
+              <span>${escapeHtml(n.timeLabel || n.date)}</span>
+            </div>
+            <div style="font-weight:700;font-size:14px;">${escapeHtml(n.title)}</div>
+            <div style="font-size:13px;color:var(--on-surface-variant);">${escapeHtml(n.message)}</div>
+          </div>
+        `).join("");
+      }
+      openModal("notifModal");
+    }
+
+    function clearNotifications() {
+      state.notifications = [];
+      persistData();
+      updateNotifBadge();
+      closeModal("notifModal");
+      showSnackbar("已清空推送消息");
+    }
+
+    /* ==========================================================================
+       13. 每日目标弹窗、导出备份、通用弹窗与工具函数
+       ========================================================================== */
+    function openGoalModal() {
+      const presets = [15, 30, 45, 60, 90, 120];
+      document.getElementById("modalGoalInput").value = state.dailyGoal;
+      document.getElementById("quickGoalChips").innerHTML = presets.map(p => `
+        <button type="button" class="chip ${state.dailyGoal === p ? "active" : ""}" onclick="document.getElementById('modalGoalInput').value=${p};openGoalChipsHighlight(${p})">${p} 分钟</button>
+      `).join("");
+      openModal("goalModal");
+    }
+
+    function openGoalChipsHighlight(val) {
+      document.querySelectorAll("#quickGoalChips .chip").forEach(c => {
+        c.classList.toggle("active", c.textContent.startsWith(val + " "));
+      });
+    }
+
+    function saveGoalFromModal() {
+      const val = parseInt(document.getElementById("modalGoalInput").value, 10);
+      if (isNaN(val) || val < 5) {
+        showSnackbar("请设置至少 5 分钟的阅读挑战目标");
+        return;
+      }
+      state.dailyGoal = Math.min(360, val);
+      persistData();
+      closeModal("goalModal");
+      renderCalendarTab();
+      showSnackbar(`每日阅读挑战已更新为 ${state.dailyGoal} 分钟`);
+    }
+
+    function exportUserData() {
+      try {
+        const blob = new Blob([JSON.stringify({
+          app: "阅年轮",
+          exportedAt: new Date().toISOString(),
+          dailyGoal: state.dailyGoal,
+          records: state.records,
+          shelfItems: state.shelfItems
+        }, null, 2)], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `阅年轮备份_${getTodayStr()}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showSnackbar("已导出阅读记录 JSON 备份");
+      } catch (err) {
+        showSnackbar("导出失败，请稍后重试");
+      }
+    }
+
+    function openConfirmResetModal() {
+      openConfirmDialog("重置示例数据", "将恢复初始示例阅读记录与默认设置，当前自定义的记录将被覆盖，是否继续？", () => {
+        const fresh = createSeedData();
+        state.dailyGoal = fresh.dailyGoal;
+        state.records = fresh.records;
+        state.shelfItems = fresh.shelfItems;
+        state.notifications = fresh.notifications;
+        state.achievedDates = fresh.achievedDates;
+        state.flippedMedals.clear();
+        persistData();
+        updateNotifBadge();
+        switchTab("calendar");
+        showSnackbar("已恢复阅年轮初始示例数据");
+      });
+    }
+
+    function openConfirmDialog(title, message, onConfirm) {
+      document.getElementById("confirmTitle").textContent = title;
+      document.getElementById("confirmMessage").textContent = message;
+      state.confirmCallback = onConfirm;
+      openModal("confirmModal");
+    }
+
+    document.getElementById("confirmOkBtn").onclick = () => {
+      const cb = state.confirmCallback;
+      closeModal("confirmModal");
+      if (typeof cb === "function") cb();
+    };
+
+    function openModal(id) {
+      document.getElementById(id).classList.add("open");
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.remove("open");
+    }
+
+    function handleBackdropClick(event, id) {
+      if (event.target.id === id) closeModal(id);
+    }
+
+    let snackbarTimer = null;
+    function showSnackbar(text) {
+      const el = document.getElementById("snackbar");
+      el.textContent = text;
+      el.classList.add("show");
+      clearTimeout(snackbarTimer);
+      snackbarTimer = setTimeout(() => el.classList.remove("show"), 2600);
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function escapeJsStr(str) {
+      return String(str || "").replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+    }
+
+    /* ==========================================================================
+       14. 应用初始化启动
+       ========================================================================== */
+    function initApp() {
+      applyAppearance();
+      updateNotifBadge();
+      renderCalendarTab();
+      renderEraSelector();
+    }
+
+    initApp();
+  </script>
+</body>
+</html>
